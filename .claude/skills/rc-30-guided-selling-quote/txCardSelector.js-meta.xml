@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<LightningComponentBundle xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>65.0</apiVersion>
+    <isExposed>true</isExposed>
+    <masterLabel>Transmit Card Selector</masterLabel>
+    <description>Selectable cards for guided selling screens. Single or multi-select.</description>
+    <targets>
+        <target>lightning__FlowScreen</target>
+    </targets>
+    <targetConfigs>
+        <targetConfig targets="lightning__FlowScreen">
+            <property name="label" type="String" label="Question" role="inputOnly"/>
+            <property name="helpText" type="String" label="Help text" role="inputOnly"/>
+            <property name="optionsJson" type="String" label="Options (JSON array of {value,label,description,icon,badge,disabled})" role="inputOnly"/>
+            <property name="multiSelect" type="Boolean" label="Allow multiple" default="false" role="inputOnly"/>
+            <property name="required" type="Boolean" label="Required" default="true" role="inputOnly"/>
+            <property name="value" type="String" label="Selected value(s), semicolon-separated"/>
+        </targetConfig>
+    </targetConfigs>
+</LightningComponentBundle>

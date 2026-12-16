@@ -1,0 +1,41 @@
+{
+  "_about": "Input for the RLM Quote Document Template recipe. Values are from the Keeper Security run (Nov 2026). Replace them for a new customer. In the Revenue Cloud Demo Orchestrator this block lives at $.quoteExperience.proposal (mode = \"clone\").",
+  "sourceOrgAlias": "demo-org",
+  "targetOrgAlias": "keeper-demo-4naljc",
+  "source": {
+    "templateName": "AX_Customer_Quote",
+    "templateVersion": 1,
+    "extractMapper": "AXCustomerQuoteExtract",
+    "transformMapper": "AXCustomerQuoteTransform"
+  },
+  "target": {
+    "templateName": "KP_Customer_Quote",
+    "extractMapper": "KPCustomerQuoteExtract",
+    "transformMapper": "KPCustomerQuoteTransform",
+    "renameMap": {
+      "AXCustomerQuoteExtract": "KPCustomerQuoteExtract",
+      "AXCustomerQuoteTransform": "KPCustomerQuoteTransform",
+      "AX_Customer_Quote": "KP_Customer_Quote",
+      "Axonius": "Keeper"
+    }
+  },
+  "branding": {
+    "logoFile": ".demo/branding/keeper_logo.png",
+    "logoMode": "light",
+    "logoHeightEmu": 365760,
+    "headerLogoMedia": "word/media/image2.png",
+    "iconMedia": ["word/media/image1.png", "word/media/image3.png"],
+    "colorMap": { "FB5F27": "FEC62E", "FFE1D6": "FFF4D1" },
+    "themeAccent1": "FEC62E"
+  },
+  "demoData": {
+    "partnerQuoteId": "0Q0fj000003nh3hCAA",
+    "partnerAccountId": "001fj00002GkRT0AAN",
+    "expirationDate": "2026-12-30",
+    "bundleQuoteId": "0Q0fj000003td8fCAA"
+  },
+  "expected": {
+    "partnerQuote": { "partnerName": "Cloud Distributors", "discount": "65%", "grandTotal": "$13,125" },
+    "bundleQuote": { "layout": "IF_HasGroups (Year 1-3 groups)", "includedEntitlementsAtZero": true }
+  }
+}

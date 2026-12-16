@@ -1,0 +1,165 @@
+---
+name: rc-83-account-asset-portfolio
+description: "Use when adding the Account Asset Portfolio Timeline chart (MRR, active assets) to the Account Assets tab."
+---
+
+# RC-83 Analytics · Account Asset Portfolio Timeline
+
+## Overview
+Adds an **Account Asset Portfolio Timeline** chart to the **Assets** tab of the Account record page in a Revenue Cloud (RLM) org. For the account's assets it shows:
+
+- **Total Current MRR:** the sum of MRR across asset state periods that cover today.
+- **Active Assets:** the number of the account's assets that have state periods.
+- **A timeline chart,** one series per asset (labelled with the product name), over a fixed window of 12 months back to 12 months forward. It has:
+  - a **Metric** switch: MRR or Quantity;
+  - a **View** switch: stepped **Line** or stacked **Bar**;
+  - a dashed **Today** marker;
+  - a **Filter Assets by Name** box (matches asset or product name).
+
+Ramp steps, amendments, renewals and co-termed adds all appear as steps, because the chart reads each asset's **Asset State Periods**.
+
+It isn't a Salesforce report. A small Apex service queries the account's assets and their state periods, and the component draws them with **Chart.js v4.5.1** (MIT licence), stored as a static resource.
+
+![Header and KPIs](asset-portfolio-header.png)
+![Timeline](asset-portfolio-chart.png)
+
+## Prerequisites
+
+### Required Connections
+- A Salesforce org connection with Revenue Cloud (Revenue Lifecycle Management) enabled.
+
+### Other Requirements
+- **Assets with Asset State Periods.** Lifecycle-managed assets are created from orders; ramped deals create one state period per ramp year.
+- A Lightning **Account record page** with a Tabs component, ideally with an Assets tab. Any region works if there is no tab.
+- **API version.** The source is saved at **67.0**. If the target org rejects it ("Invalid api version"), lower `<apiVersion>` in the four `-meta.xml` files and `sourceApiVersion` in `sfdx-project.json` to the org's maximum. The code uses nothing version-specific.
+- No custom fields, flows or other components are needed.
+
+### Placeholders
+| Placeholder | Meaning |
+|---|---|
+| `{{ACCOUNT_FLEXIPAGE}}` | DeveloperName of the Account record page (for example `RLM_Account_Record_Page`) |
+| `{{PERMSET}}` | Permission set that should grant Apex access for non-admin users |
+
+## Files in this recipe
+| File | Purpose |
+|---|---|
+| `rlmAccountAssetPortfolio.js`, `.html`, `.css`, `.js-meta.xml` | The Lightning web component. It targets Account record pages and has the label "Account Asset Portfolio Timeline". |
+| `RLM_AccountAssetPortfolioService.cls` (+ meta) | `global with sharing` Apex class. The method `@AuraEnabled(cacheable=true) getAccountAssetTimeline(Id accountId)` returns the account's assets and their state periods (start, end, quantity, MRR). |
+| `RLM_AccountAssetPortfolioServiceTest.cls` (+ meta) | 3 tests (populated timeline, empty account, null account). **100% coverage** in the source org. |
+| `ChartJs.js`, `ChartJs.resource-meta.xml` | Static resource `ChartJs` (Chart.js 4.5.1 UMD build, `text/javascript`, Public cache) |
+| `flexipage-snippet.xml` | `itemInstances` block for placing the component in the page XML |
+| `package.xml`, `sfdx-project.json` | Manifest (4 components) and project file |
+| `asset-portfolio-header.png`, `asset-portfolio-chart.png` | Screenshots from the source org |
+
+## Preflight (read-only on the org)
+```bash
+bash "${CLAUDE_SKILL_DIR}/../../../scripts/check-org.sh"
+```
+Check every item under Prerequisites against the org before building. On a conflict, ask the user (AskUserQuestion).
+
+## Build
+
+### Step 1: Pre-flight checks
+```bash
+# Name collisions (an existing ChartJs static resource is the most likely)
+sf data query --target-org "$ORG" -q "SELECT Name, ContentType, BodyLength FROM StaticResource WHERE Name = 'ChartJs'"
+sf data query --use-tooling-api --target-org "$ORG" -q "SELECT Name FROM ApexClass WHERE Name LIKE 'RLM_AccountAssetPortfolio%'"
+sf org list metadata --target-org "$ORG" --metadata-type LightningComponentBundle | grep -i rlmAccountAssetPortfolio
+
+# Data to chart
+sf data query --target-org "$ORG" -q "SELECT Asset.AccountId, Asset.Account.Name, COUNT(Id) n FROM AssetStatePeriod GROUP BY Asset.AccountId, Asset.Account.Name ORDER BY COUNT(Id) DESC LIMIT 5"
+
+# Account record page in use
+sf data query --use-tooling-api --target-org "$ORG" -q "SELECT DeveloperName FROM FlexiPage WHERE EntityDefinitionId = 'Account'"
+```
+If a `ChartJs` static resource already exists:
+- **Chart.js 3.x or 4.x:** keep it. Leave `staticresources` out of the deploy and remove its `<types>` block from `package.xml`. The component only needs `window.Chart`.
+- **Chart.js 2.x or another library:** don't overwrite it. Rename this resource (for example `ChartJs4`). Update the file names, the `package.xml` member, and the import in `rlmAccountAssetPortfolio.js` (`@salesforce/resourceUrl/ChartJs4`).
+
+### Step 2: Set up the project
+```bash
+mkdir -p asset-portfolio/force-app/main/default/{lwc/rlmAccountAssetPortfolio,classes,staticresources} && cd asset-portfolio
+cp <recipe>/sfdx-project.json <recipe>/package.xml .
+cp <recipe>/rlmAccountAssetPortfolio.* force-app/main/default/lwc/rlmAccountAssetPortfolio/
+cp <recipe>/RLM_AccountAssetPortfolioService*.cls* force-app/main/default/classes/
+cp <recipe>/ChartJs.js <recipe>/ChartJs.resource-meta.xml force-app/main/default/staticresources/
+```
+
+### Step 3: Validate, then deploy
+```bash
+sf project deploy validate --target-org "$ORG" --manifest package.xml --test-level RunSpecifiedTests --tests RLM_AccountAssetPortfolioServiceTest
+sf project deploy start    --target-org "$ORG" --manifest package.xml --test-level RunSpecifiedTests --tests RLM_AccountAssetPortfolioServiceTest
+```
+The manifest deploys the static resource, Apex and LWC together; the platform resolves the order.
+
+### Step 4: Add the chart to the Account page
+**Option A: Lightning App Builder (simplest)**
+1. Open any account, then Setup gear › **Edit Page**.
+2. Click the **Assets** tab inside the Tabs component (add a tab if needed).
+3. Drag **Account Asset Portfolio Timeline** (under Custom) to the top of the tab, then **Save**. Activate the page if prompted.
+
+**Option B: metadata**
+```bash
+sf project retrieve start --target-org "$ORG" --metadata FlexiPage:{{ACCOUNT_FLEXIPAGE}}
+```
+1. In the page XML, find the Tabs component's tab whose title is `Standard.Tab.assets`, and note its `body` value (the facet name).
+2. Paste the `<itemInstances>` block from `flexipage-snippet.xml` first inside that facet's `<flexiPageRegions>`.
+3. Deploy the page:
+   ```bash
+   sf project deploy start --target-org "$ORG" --source-dir force-app/main/default/flexipages/{{ACCOUNT_FLEXIPAGE}}.flexipage-meta.xml
+   ```
+
+Retrieve the page fresh right before editing. Deploying a stale copy overwrites other people's changes, so confirm with the user via AskUserQuestion before deploying the page.
+
+### Step 5: Access for non-admin users
+Users need access to the Apex class and read access to Asset and Asset State Period (the class runs `with sharing`). Add the class to an existing permission set:
+```xml
+<classAccesses>
+    <apexClass>RLM_AccountAssetPortfolioService</apexClass>
+    <enabled>true</enabled>
+</classAccesses>
+```
+Alternatively: Setup › Permission Sets › {{PERMSET}} › Apex Class Access › add `RLM_AccountAssetPortfolioService`.
+
+## Verify
+1. Open an account returned by the Step 1 data query and go to the **Assets** tab.
+2. Check that:
+   - **Total Current MRR** and **Active Assets** show;
+   - the chart draws one stepped line per asset;
+   - the **Today** marker is in the middle of the window;
+   - switching Metric to **Quantity** and View to **Bar** redraws the chart;
+   - typing a product name in the filter narrows the series.
+3. **Cross-check Total Current MRR** with this query:
+   ```bash
+   sf data query --target-org "$ORG" -q "SELECT SUM(Mrr) FROM AssetStatePeriod WHERE Asset.AccountId = '<ACCOUNT_ID>' AND StartDate <= TODAY AND (EndDate >= TODAY OR EndDate = null)"
+   ```
+   Small differences can occur around midnight, because the component uses the browser's local date.
+
+In the source org, Harborview Financial Group showed 11 assets with Total Current MRR of USD 8,946.67. The cross-check query returned exactly 8,946.67. Ramp steps and co-termed adds appeared as steps at Dec 2027.
+
+## Review notes (source org, 15 Dec 2026)
+The component works as designed. Points to know when demoing or extending it:
+
+| # | Behavior | Impact or option |
+|---|---|---|
+| 1 | Currency is fixed: the KPI says "USD" and the axis and tooltips use "$". | Fine for USD orgs. For other currencies, change the labels in `rlmAccountAssetPortfolio.js`. |
+| 2 | After an asset's last state period ends, the line carries its last value forward instead of dropping to 0. | Expired or cancelled assets still appear flat to the right of their end date. Optionally emit a zero point at `endDate` in `buildChartData`. |
+| 3 | **Active Assets** counts assets that have any state period, not only those active today. | Rename the label, or apply the same "covers today" test used for Total Current MRR. |
+| 4 | The Apex queries have no LIMIT. | Fine for typical accounts. Very large accounts (thousands of state periods) could approach heap or view-state limits. |
+| 5 | The data call is cacheable, so the chart updates after a page refresh, not live. | Expected in Lightning. Refresh the page after creating an order or amendment. |
+| 6 | The palette has 8 colours that repeat. | Accounts with more than 8 assets reuse colours; the legend and filter help. |
+
+## Related recipes
+- **RC-31 Quoting · Ramp Lines Builder:** ramped quotes create the yearly state periods this chart steps through.
+- **RC-61 and RC-62 Lifecycle:** renewals and amendments add state periods that appear as steps.
+- **RC-80 Analytics · Revenue Dashboards:** account- and portfolio-level ARR movement, ACV and usage dashboards.
+
+## Undo (draft, untested: run on a scratch org before relying on it)
+Confirm with the user (AskUserQuestion) before deleting or deploying destructive changes.
+1. Remove the component from the Account page (App Builder › delete › Save), or retrieve `{{ACCOUNT_FLEXIPAGE}}`, delete the `<itemInstances>` block from Step 4 and deploy at `$API_VERSION`.
+2. Remove `RLM_AccountAssetPortfolioService` from any permission set you added it to in Step 5.
+3. Delete the deployed items: `sf project delete source -m "LightningComponentBundle:rlmAccountAssetPortfolio" -m "ApexClass:RLM_AccountAssetPortfolioServiceTest" -m "ApexClass:RLM_AccountAssetPortfolioService" -o "$ORG"`. Add `-m "StaticResource:ChartJs"` only if Step 3 deployed it (not if you kept a pre-existing one).
+4. Verify with the Step 1 name-collision queries that nothing remains. The build creates no data, so nothing else needs reversing.
+
+## Troubleshooting and background
+When a step fails, or for background and version history, read [reference.md](reference.md).

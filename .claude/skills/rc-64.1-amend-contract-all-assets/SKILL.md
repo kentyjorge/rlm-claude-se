@@ -1,0 +1,136 @@
+---
+name: rc-64.1-amend-contract-all-assets
+description: "Use when adding a simple Amend Contract button that amends all assets with a start date picker and no group picker. Not for group-scoped amendment (RC-64)."
+---
+
+# RLM Amend Contract: All Assets (lightweight)
+
+## Overview
+This recipe adds an **Amend Contract** button (`Contract.amend_assets_all`) to the Contract record page in a Revenue Cloud (RLM) org. In one screen, the rep sees how many assets will be amended, picks a valid start date and clicks **Create Amendment**. The button then runs the **standard `initiateAmendment` action** for every eligible asset on the contract, sets the quote start date, and opens the new amendment quote.
+
+It is the lightweight version of **RC-64 (Amend Contract by Asset Groups)**:
+- there is no group picker;
+- it has **no dependency on RC-63 Asset Groups**: no custom objects, triggers or flows are needed;
+- it is just one Apex class, one Lightning component and one quick action.
+
+Use it when the customer amends whole contracts, or doesn't use quote line groups. Choose RC-64 instead when reps must amend only some groups.
+
+## Prerequisites
+
+### Required connections
+- A Salesforce org connection  with Admin rights, for a Revenue Cloud org. Placeholder: `$ORG`.
+
+### Other requirements
+- Revenue Cloud with the standard amendment action (`initiateAmendment`) available.
+- Assets linked to the contract through `AssetContractRelationship`. Revenue Cloud creates these links when the subscription contract is **created from the quote** before ordering. Orders attached to an existing (for example pricing) contract don't create the links.
+- A Contract Lightning record page that uses Dynamic Actions (`{{CONTRACT_FLEXIPAGE}}`, e.g. `RLM_Contract_Record_Page`), and the app it's assigned to (`{{APP_NAME}}`).
+- API version 66.0 or later. Lower `<apiVersion>` in the meta files for older orgs.
+- Use the `sf-metadata` skill for deploy and retrieve patterns.
+
+### Files in this recipe
+| File | Target path |
+|---|---|
+| `AmendAllAssetsController.cls` (+ meta) | `classes/` |
+| `AmendAllAssetsControllerTest.cls` (+ meta) | `classes/` |
+| `lwc.amendAssetsAll.js` / `.html` / `.css` / `.js-meta.xml` | `lwc/amendAssetsAll/amendAssetsAll.<ext>` (drop the `lwc.` prefix) |
+| `Contract.amend_assets_all.quickAction-meta.xml` | `quickActions/` |
+
+## How it works
+
+| Step | Component | What happens |
+|---|---|---|
+| Open | LWC `amendAssetsAll` → `AmendAllAssetsController.getAmendContext(contractId)` | Loads the contract number, account, contract dates, the eligible asset count, up to 5 sample product names, and the allowed date window. If amending isn't possible, it returns a reason and the button is disabled |
+| Confirm | One screen (`lightning-quick-action-panel`) | "This amendment will include N assets", sample products, and a start-date input with min/max (defaults to the earliest allowed date) |
+| Create | `createAmendment(contractId, amendDate)` | Re-validates, then calls `Invocable.Action.createStandardAction('initiateAmendment')` with `amendAssetIds` (every eligible asset), `amendStartDate` (`yyyy-MM-ddT00:00:00` GMT), `quantityChange = 0`, `amendOutputType = 'Quote'` and `amendContractId` (as a String). Returns `{quoteId, assetCount}` |
+| Finish | `finishAmendment(quoteId, amendDate)` | Sets `Quote.StartDate` in user mode and returns the line count |
+| Navigate | LWC | Closes the action and opens the amendment quote |
+
+**Rules:**
+- **Eligible assets:** linked to the contract by `AssetContractRelationship`; top level (`ParentId = null`, so bundle components come with their parent); `HasLifecycleManagement = true`; `Status != 'Cancelled'`; lifecycle end date not in the past.
+- **Date window:** from the day after the latest asset `LifecycleStartDate` or `AssetAction.ActionDate`, to the day before the earliest asset `LifecycleEndDate`.
+- **Limit:** 500 assets per amendment (`MAX_ASSETS`).
+- **Messages:** "This contract has no active assets to amend.", "Choose an amendment start date.", "Choose a start date between …", "Too many assets for one amendment (max 500).", "There is no valid amendment date left before the assets end on …", plus any error returned by the platform's amend action.
+- **Groups:** none are created. If RC-63 is installed anyway, its quote line trigger rebuilds the groups on the new quote a few seconds later.
+
+## Preflight (read-only on the org)
+```bash
+bash "${CLAUDE_SKILL_DIR}/../../../scripts/check-org.sh"
+```
+Check every item under Prerequisites against the org before building. On a conflict, ask the user (AskUserQuestion).
+
+## Build
+
+### Step 1: Pre-flight checks
+```bash
+sf data query --use-tooling-api --target-org "$ORG" -q "SELECT DeveloperName, MasterLabel, Type FROM QuickActionDefinition WHERE SobjectType = 'Contract'"
+sf data query --use-tooling-api --target-org "$ORG" -q "SELECT Name FROM ApexClass WHERE Name LIKE 'AmendAllAssets%'"
+sf data query --use-tooling-api --target-org "$ORG" -q "SELECT DeveloperName FROM LightningComponentBundle WHERE DeveloperName = 'amendAssetsAll'"
+```
+- If `amend_assets_all`, the class or the LWC already exist, ask the user (AskUserQuestion).
+- If another Contract action is already labelled **Amend Contract** (for example RC-64's `Amend_Contract`), warn the user that two buttons with the same label will be confusing, and put only one on each page.
+
+### Step 2: Lay out the files
+```bash
+P=~/amend-assets-all; R=<folder holding this recipe>
+mkdir -p $P/force-app/main/default/{classes,lwc/amendAssetsAll,quickActions}
+cd $P && printf '{"packageDirectories":[{"path":"force-app","default":true}],"sourceApiVersion":"%s"}' "$API_VERSION" > sfdx-project.json
+M=force-app/main/default
+cp $R/AmendAllAssetsController*.cls* $M/classes/
+for f in $R/lwc.amendAssetsAll.*; do n=$(basename $f); cp $f $M/lwc/amendAssetsAll/${n#lwc.}; done
+cp $R/Contract.amend_assets_all.quickAction-meta.xml $M/quickActions/
+python3 -c "import xml.dom.minidom,glob;[xml.dom.minidom.parse(f) for f in glob.glob('force-app/**/*.xml',recursive=True)];print('xml ok')"
+```
+
+### Step 3: Validate, deploy, test
+```bash
+sf project deploy start --source-dir force-app --target-org "$ORG" --dry-run --test-level RunSpecifiedTests --tests AmendAllAssetsControllerTest --wait 30
+sf project deploy start --source-dir force-app --target-org "$ORG" --test-level RunSpecifiedTests --tests AmendAllAssetsControllerTest --wait 30
+sf apex run test --class-names AmendAllAssetsControllerTest --code-coverage --wait 20 --target-org "$ORG"
+```
+Some orgs report "0 tests run" on deploy. The last command runs the tests explicitly and prints coverage; the target is 85% or more.
+
+The tests stub the amend action and the asset query, so they need no Revenue Cloud data. Their only setup is an Account, a Draft Contract, and an Opportunity and Quote.
+
+### Step 4: Give users access
+Add class access for `AmendAllAssetsController` to the permission set reps use. Retrieve it fresh, add only this entry, and deploy:
+```xml
+<classAccesses><apexClass>AmendAllAssetsController</apexClass><enabled>true</enabled></classAccesses>
+```
+
+### Step 5: Add the button to the Contract page
+Confirm with the user (AskUserQuestion) before deploying over the existing page. Retrieve the page fresh, right before editing:
+```bash
+rm -rf /tmp/cpage && sf project retrieve start -m "FlexiPage:{{CONTRACT_FLEXIPAGE}}" --target-org "$ORG" --target-metadata-dir /tmp/cpage --unzip
+F=$(find /tmp/cpage -name "*.flexipage"); grep -n "<value>" $F | head -20
+```
+Add this entry to the highlights panel `actionNames` list, either first or after an anchor action the user names:
+```xml
+<valueListItems>
+    <value>Contract.amend_assets_all</value>
+</valueListItems>
+```
+Deploy at API 68.0: `cd $(dirname $(find /tmp/cpage -name package.xml)) && sf project deploy start --metadata-dir . --target-org "$ORG" --api-version "$API_VERSION" --wait 20`.
+If the page doesn't use Dynamic Actions, add the action under Setup → Object Manager → Contract → Page Layouts → Mobile & Lightning Actions.
+
+## Verify
+1. **Metadata:** `SELECT DeveloperName, MasterLabel, Type FROM QuickActionDefinition WHERE SobjectType = 'Contract'` (tooling API) includes `amend_assets_all` / Amend Contract / LightningWebComponent.
+2. **Context (read-only):** in anonymous Apex, run `System.debug(JSON.serialize(AmendAllAssetsController.getAmendContext('<contractId>')));`. Check that `totalAssets` matches `SELECT COUNT() FROM AssetContractRelationship WHERE ContractId = '<contractId>'` (top-level, active assets only) and that `minDate` / `maxDate` are filled in.
+3. **UI:** in `{{APP_NAME}}`, open an activated contract → **Amend Contract** → keep the default date → **Create Amendment**. The amendment quote should open.
+4. **Data:**
+   - `SELECT OriginalActionType, ContractId, StartDate FROM Quote WHERE Id = '<newQuoteId>'` returns Amend, the contract and the chosen date.
+   - `SELECT COUNT() FROM QuoteLineItem WHERE QuoteId = '<newQuoteId>' AND QuoteActionId != null` covers every eligible asset (plus bundle components).
+5. **Guards:**
+   - a contract without asset links shows the "no active assets" message, and the button is disabled;
+   - a date outside the window is blocked.
+
+Creating an amendment changes data. Run steps 3–5 only on a contract the user names.
+
+## Undo (draft, untested: run on a scratch org before relying on it)
+Confirm with the user (AskUserQuestion) first. Amendment quotes (and any orders or contracts activated from them) created through the button are ordinary records and can't be reversed here; delete draft quotes only if the user agrees.
+1. **Remove the button:** retrieve `{{CONTRACT_FLEXIPAGE}}` fresh, delete the `Contract.amend_assets_all` valueListItem (Step 5), and deploy with `--api-version "$API_VERSION"` (or remove it from the page layout).
+2. **Remove the class access:** retrieve the permission set, delete only the `AmendAllAssetsController` `<classAccesses>` entry from Step 4, redeploy.
+3. **Delete the code:** `sf project delete source -m "QuickAction:Contract.amend_assets_all" -m "LightningComponentBundle:amendAssetsAll" -m "ApexClass:AmendAllAssetsControllerTest" -m "ApexClass:AmendAllAssetsController" -o "$ORG"`.
+4. Verify the Step 1 `QuickActionDefinition` query no longer returns `amend_assets_all` and the Contract page no longer shows the button.
+
+## Troubleshooting and background
+When a step fails, or for background and version history, read [reference.md](reference.md).

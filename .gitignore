@@ -1,0 +1,12 @@
+.DS_Store
+__pycache__/
+*.pyc
+.sfdx/
+.sf/
+.claude/settings.local.json
+
+# customer-specific material, never committed
+private/
+
+# run state and secrets
+.demo/

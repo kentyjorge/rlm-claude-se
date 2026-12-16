@@ -1,0 +1,17 @@
+{
+  "prefix": "KP",
+  "source": {"docx": "golden-QB_Customer_Quote.docx", "meta": "golden-QB_Customer_Quote.dt-meta.xml",
+             "extract": "golden-QBCustomerQuoteExtract_1.rpt-meta.xml", "transform": "golden-QBCustomerQuoteTransform_1.rpt-meta.xml"},
+  "out": "force-app/main/default",
+  "logo": "keeper-logo.png",
+  "logoDescription": "Keeper Security logo",
+  "colors": {"primary": "FEC62E", "accent": "FEC62E", "dark": "111111", "light": null, "neutral": null},
+  "text": {
+    "QuantumBit Solutions": "Keeper Security",
+    "A Smartbyte Company": "Zero-trust cybersecurity",
+    "Techno Drive": "",
+    "Suite 800, 250 2nd Street SW": "333 N Green St, Suite 811",
+    "Chicago, IL 60640": "Chicago, IL 60607",
+    "Business #: 834181141RT0001": "Business #: 00-0000000"
+  }
+}
