@@ -122,7 +122,7 @@ The generated sections in `SowQuoteFacts.cls` use the source demo constants:
 - `CATALOG_CODE = 'DEMO-CAT'`
 - Line attribute codes `DEMO_SERVICE_TIER`, `DEMO_START_TIME`, `DEMO_TIME_ZONE`, `DEMO_DELIVERY_PARTNER`, `DEMO_DISTRIBUTOR`
 - `AREA_ORDER` solution areas
-- Category codes `BMCAT-PROCURE*` and `BMCAT-RESOURCES-*`
+- Category codes `DEMOCAT-PROCURE*` and `DEMOCAT-RESOURCES-*`
 - Partner SKUs that start with `P-`
 
 The tool still works on any catalog. Lines fall under "Additional Services", labor is detected by product family `Labor`, and recurring lines go to Managed Services. For a polished demo:

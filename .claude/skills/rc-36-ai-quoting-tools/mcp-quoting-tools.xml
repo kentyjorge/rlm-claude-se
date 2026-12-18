@@ -3,7 +3,7 @@
      that also carries the RC-41 approval tools), or add the same actions in Setup > API Catalog > MCP Servers > (server) > Tools.
      Deploy the Apex classes BEFORE the server definition, so the aa:apex-<Class> catalog entries resolve.
      Then reconnect the connector in the AI client and list its tools to check the new count.
-     rca_repriceQuote needs a RepriceQuoteAction class in the org (not part of this library); leave it out if there is none. -->
+     rca_repriceQuote needs RepriceQuoteAction, which ships with RC-30; leave it out if RC-30 isn't deployed. -->
     <tools>
         <apiDefinition>
             <apiIdentifier>aa:apex-GetQuoteRampContextAction</apiIdentifier>

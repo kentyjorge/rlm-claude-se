@@ -14,7 +14,7 @@ Exposes Revenue Cloud quoting as AI-client tools on a Salesforce-hosted MCP serv
 | `rca_applyQuoteRamp` | ApplyQuoteRampAction | Build an N-segment ramp. With `replaceExistingRamp: true` (after the user confirms) it rebuilds an existing ramp |
 | `rca_addProductToRampSegments` | AddProductToRampSegmentsAction (+ BundleComponentService) | Add a product to all segments or chosen ones, under the bundle when the bundle allows it |
 | `rca_evaluateQuoteDeal` | QuoteDealEvaluationAction (+ QuoteSimilarityFinder, QuoteOutlierDetector) | Read-only: health score 0-100, outlier lines, recommendations, complementary products |
-| `rca_repriceQuote` | RepriceQuoteAction (org-provided, not in this recipe) | Reprice and refresh the stored approval level |
+| `rca_repriceQuote` | RepriceQuoteAction (ships with **RC-30**) | Reprice and refresh the stored approval level |
 
 The approval tools (`rca_previewQuoteApprovals`, `rca_explainQuoteApprovals`, `rca_submitQuoteForApproval`, `rca_getQuoteApprovalContext`) are delivered by **RC-41**. Together they make one quoting server. The ramp tools run on the **RC-31** engine (`QuoteRampController` v2.3), the same engine behind the Build Ramp Schedule button.
 
@@ -37,7 +37,7 @@ Tests: 58/58 for the full 12-17 set, then 41/41 for the ramp classes on 12-18.
 - **RC-31** v2.3 deployed: `QuoteRampController` and `RevConnectCallout`. The tools share the controller; the Ramp Lines screen is optional.
 - Quote fields `RLM_TermMonths__c` and `RLM_EndDate__c` (RC-31 / RC-61).
 - A Salesforce-hosted MCP server (McpServerDefinition) that the AI client connects to, or create one. The RC-41 approval tools usually sit on the same server.
-- Optional: a `RepriceQuoteAction` invocable for `rca_repriceQuote`. Without it, reprice through the org's existing tool or the UI.
+- **RC-30** (optional) deploys `RepriceQuoteAction`, the class behind `rca_repriceQuote`. Without RC-30, leave that entry out and reprice through the org's existing tool or the UI.
 - Deal evaluation needs quote history. Only quotes sharing **3 or more products** with the evaluated quote are compared.
 
 ## Preflight (read-only on the org)
@@ -50,7 +50,7 @@ Check every item under Prerequisites against the org before building. On a confl
 
 ### Step 1: Pre-check (read-only)
 1. Run `sf org list metadata -m ApexClass -o "$ORG" --json`. Confirm `QuoteRampController` (v2.3: it contains `rebuildGroupRamp`) and `RevConnectCallout` exist; otherwise deploy RC-31 first.
-2. Check whether `RepriceQuoteAction` exists. Drop the `rca_repriceQuote` entry from the fragment if it doesn't.
+2. Check whether `RepriceQuoteAction` exists (RC-30 deploys it). Drop the `rca_repriceQuote` entry from the fragment if it doesn't.
 3. Retrieve the MCP server definition fresh (it will be redeployed in Step 3, so keep the retrieved copy as the backup): `sf project retrieve start -m "McpServerDefinition:<server>" -o "$ORG"`. Note the existing tool count and names; tool names must stay unique.
 
 ### Step 2: Deploy the Apex (dry run first)

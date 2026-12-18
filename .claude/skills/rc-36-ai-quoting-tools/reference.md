@@ -44,6 +44,6 @@ Moved out of SKILL.md to keep it short. Read on failure or for background.
   - `rca_addProductToRampSegments` writes immediately, so the playbook does a dry run before calling it.
   - `rca_getQuoteRampContext` and `rca_evaluateQuoteDeal` never write.
 - **Reprice after every ramp or product change.** The ramp tools end their message with "Reprice the quote next."
-- **Not ported yet (candidates).** These are compare quotes, search quoteable products, add product to bundle (BundleComponentService is already here), product attributes, guided quote build (RC-30's builder already exists, so only a tool entry is needed), and generate quote document. Follow RC-K29 when adding one.
+- **Not ported yet (candidates).** These are compare quotes, search quoteable products, add product to bundle (BundleComponentService is already here), product attributes, guided quote build (`rca_buildGuidedQuote`, registered as a **planned tool**: RC-30's builder exists, but no tool entry is shipped or tested yet), and generate quote document. Follow RC-K29 when adding one.
 - **Rollback.** Remove the entries from the server definition and redeploy it, then delete the 10 classes. RC-31 stays.
 - **Related:** RC-31 (engine), RC-41 (approval tools), RC-43 (approve in Slack), RC-K10 (ramp action rules), RC-K12 (approval level and reprice), RC-K29 (tool and playbook design).

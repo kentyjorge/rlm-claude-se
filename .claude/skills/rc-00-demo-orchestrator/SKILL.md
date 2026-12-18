@@ -3,7 +3,7 @@ name: rc-00-demo-orchestrator
 description: "Use when the user wants to build a full Revenue Cloud demo end to end (menu of recipes, intake, waves, gates, storyline, click path). Orchestrates the rc-NN skills through subagents; use /demo-build to start. Not for installing a single recipe (use that rc-NN skill directly)."
 ---
 
-# RC-00 Orchestrator · Revenue Cloud Demo Master Runbook (Multi-Agent) v2.9
+# RC-00 Orchestrator · Revenue Cloud Demo Master Runbook (Multi-Agent) v2.9.1
 
 ## Overview
 This master recipe builds most of a Revenue Cloud (RCA / RLM) demo. It chains the RC-numbered recipe library and runs it with you as orchestrator (A0) and five specialist subagents (A1–A5):
@@ -30,7 +30,7 @@ Every child recipe runs **as written**. This runbook decides who runs what, when
 6. **Conflicts and destructive steps need the user.** Use AskUserQuestion at conflicts and before anything destructive (deletes, deactivations, destructive deploys, overwriting existing flows). Subagents cannot ask; they raise a `decision` request and end with `NEEDS:`, and A0 asks.
 7. **Tools and playbooks change together (RC-K29).** Every MCP tool has a playbook row, each `rca_*` tool is owned by exactly one recipe (registry `tools`), and `lint_skills.py` checks the pairing.
 
-v2.9 adds RC-23 (draft), RC-24, RC-36, RC-42 (draft), RC-67 and RC-84; knowledge RC-K19, K20, K21 and K29 (the former Claude-only usage guide is now RC-K30); a `skills` field on each registry entry; and the Tier 1 skill catalogue (`skillsCatalog`, S1-S20). Hard rules 33-36 and revised rules 6 and 20 are in `reference.md`.
+v2.9 adds RC-23 (draft), RC-24, RC-36, RC-42 (draft), RC-67 and RC-84; knowledge RC-K19, K20, K21 and K29 (the former Claude-only usage guide is now RC-K30); a `skills` field on each registry entry; and the Tier 1 skill catalogue (`skillsCatalog`, S1-S20). v2.9.1 records that `rca_repriceQuote`'s class ships with RC-30 (`classRecipe`) and registers `rca_buildGuidedQuote` as a planned tool (RC-K29 section 4.6); the last customer leftovers are renamed (K5, RC-52 `DEMOCAT-*`). Hard rules 33-36 and revised rules 6 and 20 are in `reference.md`.
 
 ### Files in this skill
 | File | Purpose |

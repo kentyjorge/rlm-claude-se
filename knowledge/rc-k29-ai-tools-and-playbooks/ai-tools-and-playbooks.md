@@ -88,6 +88,8 @@ One file per channel. Front matter: `name`, and a `description` that lists the t
    - its `playbookRows` files exist in the owning recipe folder;
    - each of those files has a tool-map row with that tool name;
    - each `rca_*` row in those files is owned by some registry entry.
+   - each tool's class file exists in the owning recipe folder, or in the folder of the recipe named by `classRecipe`. For example, `rca_repriceQuote` is listed by RC-36 but its class `RepriceQuoteAction` ships with RC-30. Variant files (such as RC-41's `variant-b-…cls.txt`) are listed under `variants`.
+6. **Planned tools.** A playbook may mention a tool before it exists (e.g. `rca_buildGuidedQuote`, on top of RC-30's builder). List it in the recipe's registry `plannedTools`, not under `tools`: it has no class and no owner yet. The playbook row must say it's planned and give a fallback ("use it only if it's listed on the server, otherwise …"). When the tool is built and tested, move it to `tools` with its owning recipe. A name can't be both planned and owned.
 
 ## 5. Testing
 - **Unit tests per action.** Mock callouts by URL. Never pass a null assert message ("Argument 3 cannot be null").

@@ -37,7 +37,7 @@ List the tools on each connector before the first action in a conversation. Neve
 
 Create
 • Initial quote: `quotingAI__createInitialQuoteOnOpp` (`opportunityID`, optional `quoteName`, `priceBookName`)
-• Guided Initial quote: `rca_buildGuidedQuote` if listed, otherwise the guided steps below
+• Guided Initial quote: `rca_buildGuidedQuote` (planned tool: use it only if it's listed on the server), otherwise the guided steps below
 • Amendment: `quotingAI__createAmendmentQuote` (`assetIds` list, `amendmentDate` YYYY-MM-DD)
 • Renewal: `quotingAI__createRenewalQuote` (`assetIds` list, optional dates)
 

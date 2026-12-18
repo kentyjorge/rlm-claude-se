@@ -120,11 +120,21 @@ for e in reg["entries"]:
             elif n not in rp.read_text():
                 err(f"registry tool {n}: no row mentioning it in {row}")
         cls = t.get("class", "").split()[0]
-        if cls and not list((root / e["folder"]).rglob(cls + ".cls")):
-            warn(f"registry tool {n}: class {cls}.cls not found under {e['folder']}")
+        cr = t.get("classRecipe")
+        cfolder = next((x["folder"] for x in reg["entries"] if x["rcId"] == cr), None) if cr else e["folder"]
+        if cr and not cfolder:
+            err(f"registry tool {n}: classRecipe {cr} not in registry")
+        elif cls and not list((root / cfolder).rglob(cls + ".cls")):
+            err(f"registry tool {n}: class {cls}.cls not found under {cfolder}")
+        for v in t.get("variants") or []:
+            if not list((root / e["folder"]).rglob(v)):
+                err(f"registry tool {n}: variant file {v} not found under {e['folder']}")
+planned = {n for e in reg["entries"] for n in (e.get("plannedTools") or [])}
+for n in planned & set(owners):
+    err(f"registry tool {n}: both planned and owned")
 for pb in (skills).rglob("playbook-*.md"):
     for m in sorted(set(re.findall(r"\brca_\w+", pb.read_text()))):
-        if m not in owners:
+        if m not in owners and m not in planned:
             warn(f"{rel(pb)}: tool {m} has no owning recipe in registry tools")
 
 # --- JSON, Python, stray .txt

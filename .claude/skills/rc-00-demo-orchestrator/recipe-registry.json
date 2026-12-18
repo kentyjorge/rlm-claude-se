@@ -1545,7 +1545,10 @@
         },
         {
           "name": "rca_explainQuoteApprovals",
-          "class": "ExplainQuoteApprovalsAction (default or Variant B)",
+          "class": "ExplainQuoteApprovalsAction",
+          "variants": [
+            "variant-b-ExplainQuoteApprovalsAction.cls"
+          ],
           "playbookRows": [
             ".claude/skills/rc-41-quote-approval-agent-tools/agent-instructions.md",
             ".claude/skills/rc-36-ai-quoting-tools/playbook-ai-client.example.md",
@@ -2122,7 +2125,8 @@
       ],
       "optionalWith": [
         "RC-41",
-        "RC-43"
+        "RC-43",
+        "RC-30"
       ],
       "dependsOn": [
         "G1",
@@ -2156,7 +2160,7 @@
         "evaluate returns a score or a clear no-comparables message",
         "pairing check: every rca_* tool has a playbook row"
       ],
-      "notes": "Same quoting server as RC-41. Needs RC-31 v2.3 (rebuildGroupRamp, rampError). rca_repriceQuote needs RepriceQuoteAction (RC-30 owns it). Playbook approval steps: reprice -> preview -> explain/what-if -> submit. Follow RC-K29 for any new tool.",
+      "notes": "Same quoting server as RC-41. Needs RC-31 v2.3 (rebuildGroupRamp, rampError). rca_repriceQuote needs RepriceQuoteAction, which ships with RC-30 (classRecipe RC-30). Playbook approval steps: reprice -> preview -> explain/what-if -> submit. Follow RC-K29 for any new tool.",
       "tools": [
         {
           "name": "rca_getQuoteRampContext",
@@ -2196,7 +2200,8 @@
           "playbookRows": [
             ".claude/skills/rc-36-ai-quoting-tools/playbook-ai-client.example.md",
             ".claude/skills/rc-36-ai-quoting-tools/playbook-slack.example.md"
-          ]
+          ],
+          "classRecipe": "RC-30"
         }
       ],
       "plannedTools": [
