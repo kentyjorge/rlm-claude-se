@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """RC-67 Transaction & Renewal History: drive quote -> order -> activated asset for a demo history.
 
 Uses only standard platform paths (no configuration changes):

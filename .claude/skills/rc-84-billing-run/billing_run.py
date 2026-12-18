@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """RC-84 Billing Run: invoice existing billing schedules, post, take payments, issue a credit.
 
 Works on billing schedules that already exist (created automatically when an order activates,
