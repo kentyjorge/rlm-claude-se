@@ -5,6 +5,8 @@ description: "Use when adding the Account Asset Portfolio Timeline chart (MRR, a
 
 # RC-83 Analytics · Account Asset Portfolio Timeline
 
+> **Numbering:** first published as "RC-81". Renumbered **RC-83** on Dec 15, 2026, because RC-81 is *ARR & SKU Insights* and RC-82 is *Billing & Finance Cockpit*. **RC-00 optional Analytics module:** owner A4, Wave 3, after the storyline orders have created assets.
+
 ## Overview
 Adds an **Account Asset Portfolio Timeline** chart to the **Assets** tab of the Account record page in a Revenue Cloud (RLM) org. For the account's assets it shows:
 
@@ -37,6 +39,7 @@ It isn't a Salesforce report. A small Apex service queries the account's assets 
 ### Placeholders
 | Placeholder | Meaning |
 |---|---|
+| `"$ORG"` | Target org alias (pass literally) |
 | `{{ACCOUNT_FLEXIPAGE}}` | DeveloperName of the Account record page (for example `RLM_Account_Record_Page`) |
 | `{{PERMSET}}` | Permission set that should grant Apex access for non-admin users |
 
@@ -153,6 +156,8 @@ The component works as designed. Points to know when demoing or extending it:
 - **RC-31 Quoting · Ramp Lines Builder:** ramped quotes create the yearly state periods this chart steps through.
 - **RC-61 and RC-62 Lifecycle:** renewals and amendments add state periods that appear as steps.
 - **RC-80 Analytics · Revenue Dashboards:** account- and portfolio-level ARR movement, ACV and usage dashboards.
+- **RC-81 Analytics · ARR & SKU Insights:** ARR bridge and SKU reports (a separate recipe that formerly shared this number).
+- **RC-60 Lifecycle · Close Won, Contract & Create Order:** creates the orders, and so the assets, this chart shows.
 
 ## Undo (draft, untested: run on a scratch org before relying on it)
 Confirm with the user (AskUserQuestion) before deleting or deploying destructive changes.

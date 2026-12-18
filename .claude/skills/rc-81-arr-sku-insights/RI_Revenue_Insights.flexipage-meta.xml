@@ -10,7 +10,7 @@
         <name>main</name>
         <type>Region</type>
     </flexiPageRegions>
-    <masterLabel>Revenue Insights</masterLabel>
+    <masterLabel>ARR &amp; SKU Insights</masterLabel>
     <template>
         <name>flexipage:defaultAppHomeTemplate</name>
     </template>

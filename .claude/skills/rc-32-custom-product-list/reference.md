@@ -27,6 +27,15 @@ See the `.claude/skills/rc-11-pst-commit-layer` troubleshooting section: use con
 **Cause:** the header is mid-calculation (`CalculationStatus` in progress).
 **Fix:** Wait and retry. `RLM_SalesTransactionHeader.isEditable` guards this on purpose.
 
+## Verified upstream (Release 264)
+- **Every custom line-editor column field must be mapped in the sales transaction context definition.** If it isn't, edits to that field in the editor aren't saved. Extend the standard context (don't clone it); see RC-K8.
+- **Adjustment Type column: editable currency or percent fields only.** A read-only or calculated field causes pricing errors. Start Date or End Date there can reset ramped line dates.
+- **Use the Sales Transaction Line Editor** (`runtime_rca:salesTxnLineTable`). Group ramps and *Instant Pricing Active by Default* work only there.
+- **Reprice All after any line change made outside the editor** (API, flow, trigger or a manual field update). Those changes invalidate the pricing status.
+- **Read-back:** after the change, `sf data query -o "$ORG" -q "SELECT Id, CalculationStatus FROM Quote WHERE Id = '<QUOTE_ID>'"` should show a completed status, and the edited field's value must persist after you reload the page.
+- Lines added through the custom product list go in through Place Sales Transaction, so they arrive priced. Any extra field the modal sets afterwards must be in the context definition, or a reprice will drop it.
+- Source: Revenue Cloud Base Foundations (Apache 2.0), transaction line editor, reviewed 05fd64ac.
+
 ## Notes
 - `RLM_CustomPlpController` methods take one JSON string and return `JSON.serialize({isSuccess, errorMessage, ...})`, so errors render in the UI instead of as Aura errors.
 - The container's `componentOverrides` and `lightning__dynamicComponent` capability stay disabled. They are gated by an unfinished spike, so leave them as shipped.

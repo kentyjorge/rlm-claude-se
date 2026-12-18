@@ -1,6 +1,6 @@
 # RC-K7 Knowledge · QuantumBit Standard Demo Pack
 
-**Used by:** orchestrator (spec pre-fill when `demo.type = standard`), demo-a2 (verify-and-augment catalog), demo-a3 (RC-30, RC-50, RC-52), demo-a4 (storyline), demo-a5 (RC-22, RC-40, RC-41).
+**Used by:** A0 (spec pre-fill when `demo.type = standard`), A2 (verify-and-augment catalog), A3 (RC-30, RC-50, RC-52), A4 (storyline), A5 (RC-22, RC-40, RC-41).
 **Companion file:** `quantumbit-demo-spec.json`, an overlay A0 merges onto `demo-spec.template.json` for a standard demo.
 **Revenue Cloud line:** RLM v68.0 (Winter '27 / Release 264).
 
@@ -113,10 +113,10 @@
 | Robot Resellers | Reseller (doc: Partner) | Reseller Program; tiers Platinum 15 / Gold 10 / Silver 5 / Bronze 2 (`RLM_Discount_Rate__c`) [doc] |
 | Cloud Distributors | Partner | **Distributor Program** [org≠doc] |
 
-**Partner pricing (RC-22 v2, on by default):** Cloud Distributors **30%**, Robot Resellers **20%** (Type Reseller, but `IsPartner = true`; the loader keys on `IsPartner`), default 20%, `includeTypePartner = false` (it would pick up Foster Partners, Northbridge Health Partners and Probe Partner ZZ in demo-org).
+**Partner pricing (RC-22 v2, on by default):** Cloud Distributors **30%**, Robot Resellers **20%** (Type Reseller, but `IsPartner = true`; the loader keys on `IsPartner`), default 20%, `includeTypePartner = false` (it would pick up Foster Partners, Northbridge Health Partners and Probe Partner ZZ in the source demo org).
 - The context already has `PartnerAccount__c` → `Quote.PartnerAccountId`, plus the line attributes `PartnerDiscountPercent` and `PartnerUnitPrice`, so skip the context step.
-- **Routing:** `RLM_Quote_Pricing_Procedure_Plan` sends quotes whose partner has a billing address to `RLM_PRM_DISTI_Pricing_Procedure` (channel discount, e.g. 10%). Both QuantumBit partners have billing addresses. In demo-org the **place-API path still applied V2** (30% → 252 on 360) and the DISTI channel table was empty. **Test the UI reprice path too**; if it shows 10%, use a demo partner with no billing address (RC-22 Step 1b).
-- **demo-org (Dec 15):** `RLM_DefaultPricingProcedure` V2 "(Partner Pricing)" active (by deploy), matrix V1 enabled. An orphaned runtime version ("… (QBD Partner Pricing)") from an 11 Dec attempt had to be deleted first.
+- **Routing:** `RLM_Quote_Pricing_Procedure_Plan` sends quotes whose partner has a billing address to `RLM_PRM_DISTI_Pricing_Procedure` (channel discount, e.g. 10%). Both QuantumBit partners have billing addresses. In the source demo org the **place-API path still applied V2** (30% → 252 on 360) and the DISTI channel table was empty. **Test the UI reprice path too**; if it shows 10%, use a demo partner with no billing address (RC-22 Step 1b).
+- **The source demo org (Dec 15):** `RLM_DefaultPricingProcedure` V2 "(Partner Pricing)" active (by deploy), matrix V1 enabled. An orphaned runtime version ("… (QBD Partner Pricing)") from an 11 Dec attempt had to be deleted first.
 
 ## 6. Services and labor (RC-52 prep) [org]
 
@@ -150,7 +150,7 @@ RC-30 deploys the QuantumBit **Guided Quote** flow (`QB_Guided_Quote`, Opportuni
 
 **Approval hint on the Confirm screen:** 15%+ Manager; 25%+ Manager → Director; 35%+ Manager → Director → VP; plus Finance when payment terms aren't Net 30 (matches section RC-K12 §1).
 
-**Example (Holistic + automation + High + 25%):** year 1 = **114,375** when `QB-COMPLETE` has 3 default components. `QB-API` takes the volume tier at 10 units (10,000), then the 25% discount. **Orgs differ:** demo-org has **4** defaults (adds Professional Services Daily Rate `QB-SRV-OG-PSH` × 250), giving 7 lines and about USD 161,250 (AUD 230,614.88 on an AUD account). Specific / Medium / 10% on a USD opportunity = **USD 45,000** (`QB-API` × 5 at tier 10,000).
+**Example (Holistic + automation + High + 25%):** year 1 = **114,375** when `QB-COMPLETE` has 3 default components. `QB-API` takes the volume tier at 10 units (10,000), then the 25% discount. **Orgs differ:** the source demo org has **4** defaults (adds Professional Services Daily Rate `QB-SRV-OG-PSH` × 250), giving 7 lines and about USD 161,250 (AUD 230,614.88 on an AUD account). Specific / Medium / 10% on a USD opportunity = **USD 45,000** (`QB-API` × 5 at tier 10,000).
 
 ## 8. Storyline (RC-00S), approved by the user (Dec 2026)
 
@@ -180,7 +180,7 @@ The contract always comes before the order (inside RC-60 v3). Both accounts alre
 | RC-40 | Create the category `QB_Commercial_Terms` (QuantumBit Commercial Terms) and the clause set from the spec's clause list. Never reuse `QBD_*`. Payment terms field `RLM_Payment_Terms__c` already exists, so don't re-create it |
 | RC-41 | Flow `RLM_Quote_Smart_Approval`; rules digest from RC-K12 |
 | RC-30 | (also) In-org pricing; no RC-10. Expect the 4-default total where the org has 4 `QB-COMPLETE` defaults |
-| RC-50 | **Stage 1 only:** QB_Customer_Quote from the golden assets, as is (path current when the org's file is byte-identical: demo-org). No branding step |
+| RC-50 | **Stage 1 only:** QB_Customer_Quote from the golden assets, as is (path current when the org's file is byte-identical: the source demo org). No branding step |
 | RC-43 | Layouts `QB_ApprovalWorkItem_Slack` and `QB_Quote_Slack`; Slack beat is talk track unless the workspace is connected |
 | RC-80 | After the storyline; recalculate, then refresh the dashboard |
 | RC-64.1 | Default Amend Contract button on the Contract page (no RC-63); replaced by RC-64 if amend-by-groups is chosen |
@@ -192,7 +192,7 @@ The contract always comes before the order (inside RC-60 v3). Both accounts alre
 
 The Wave 0 org check records these in `spec.orgTruth`. Recipes read the recorded values.
 
-| Item | What was seen in demo-org (Dec 2026) | Rule |
+| Item | What was seen in the source demo org (Dec 2026) | Rule |
 |---|---|---|
 | `QBD_*` items: `QBD_CAT` catalog, QBD-* products, `QBD_Commercial_Terms` category, "QBD …" records | Created by the separate **QB Admin Demo** build (prefix `QBD`, Site = 'QBD Admin Demo'). Its reset deletes them. They came and went during the day | **Not baseline.** Never build on them; never delete them (other agents own them) |
 | Opportunity stages | `Qualification, Discovery, Proposal/Quote, Negotiation, Closed Won, Closed Lost`. **No `Prospecting`** | Use `orgTruth.firstOpenStage` (here `Qualification`) wherever a recipe or loader defaults to Prospecting |
@@ -208,8 +208,8 @@ The Wave 0 org check records these in `spec.orgTruth`. Recipes read the recorded
 | Order alignment | `QB_Close_Won_Create_Order` v4 + `QB_Order_Align_To_Quote_Contract` v2: order start = contract start = quote start; renewals get a new contract | Expect the order to show today's date for a few seconds |
 | Org "today" | The org time zone was a day ahead of UTC (Dec 16 vs Dec 15) | Use quote dates in scripts |
 | Leftover activated test records | Account "ZZ-TEST LC Spike": contracts 00000108–00000113, orders 00000113 and 00000115; account with contracts 00000102–00000104 | Can't be deleted; never use them in a storyline |
-| Demo org defaults (RC-02) | demo-org's New Quote flow fills currency, partner (Primary Reseller) and distributor; Quote page uses standard Create Contract + Initiate Sync; Opportunity page button order and Contract field | Applied by RC-02 D-01..D-05; the partner fields ship with newer templates only (D-01 skips otherwise) |
-| Pricing procedure ranks (RC-02 D-06) | Default Pricing V1 rank 1, V2 rank 2; DISTI `RLM_PRM_DISTI_Pricing_Procedure_V1` ships as version 2 / rank 1 in newer templates (demo-org) | Rule: rank = version. D-06 sets it; RC-22's builder gives V2 rank 2 |
+| Demo org defaults (RC-02) | The source demo org's New Quote flow fills currency, partner (Primary Reseller) and distributor; Quote page uses standard Create Contract + Initiate Sync; Opportunity page button order and Contract field | Applied by RC-02 D-01..D-05; the partner fields ship with newer templates only (D-01 skips otherwise) |
+| Pricing procedure ranks (RC-02 D-06) | Default Pricing V1 rank 1, V2 rank 2; DISTI `RLM_PRM_DISTI_Pricing_Procedure_V1` ships as version 2 / rank 1 in newer templates (source demo org) | Rule: rank = version. D-06 sets it; RC-22's builder gives V2 rank 2 |
 | Account asset timeline (RC-83) | Account page `RLM_Account_Record_Page`, Assets tab; a `ChartJs` static resource may already exist | Keep an existing 3.x/4.x ChartJs; needs storyline assets |
 | Callout permission set | The admin's own `SelfOrgAuth` grants the `SelfOrgOAuthEC` principal (Configured); test callout 200 | RC-10 reuses any permission set that grants the principal (`orgTruth.calloutPrincipal`); deploy `SelfOrg_OAuth_Callout_Access` only if none exists |
 | Apex test enforcement | Trial orgs skip tests on deploy even though `IsSandbox = false` | Always deploy with `RunSpecifiedTests` and require ≥75% coverage anyway |

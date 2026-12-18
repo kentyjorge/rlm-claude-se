@@ -8,7 +8,7 @@
         <actionName>initiateRenewal</actionName>
         <actionType>initiateRenewal</actionType>
         <connector>
-            <targetReference>Update_Quote_Fields</targetReference>
+            <targetReference>Get_Renewal_Quote</targetReference>
         </connector>
         <faultConnector>
             <targetReference>Handle_Renewal_Error</targetReference>
@@ -267,12 +267,18 @@
             <label>Assets Found</label>
         </rules>
     </decisions>
-    <description>Screen flow launched from the Renewal Quote action on Opportunity. Finds the account&apos;s renewable assets for the opportunity&apos;s products (lifecycle-managed, full renewal term, not ended, bundle components excluded), lets the rep confirm or untick assets, creates a renewal quote with initiateRenewal and links it to the opportunity. v2: account-scoped bundle lookup, no nested loops, honours row selection, duplicate-quote warning, fault handling on the link step.</description>
+    <description>Screen flow launched from the Renewal Quote action on Opportunity. Finds the account&apos;s renewable assets for the opportunity&apos;s products (lifecycle-managed, full renewal term, not ended, bundle components excluded), lets the rep confirm or untick assets, creates a renewal quote with initiateRenewal and links it to the opportunity. v2: account-scoped bundle lookup, no nested loops, honours row selection, duplicate-quote warning, fault handling on the link step. v2.1: renewal quotes are named &quot;&lt;Opportunity&gt; - Renewal &lt;start date&gt;&quot;.</description>
     <environments>Default</environments>
     <formulas>
         <name>f_LinkErrorMessage</name>
         <dataType>String</dataType>
         <expression>&quot;The renewal quote was created but could not be linked to this opportunity. Open the quote and set its Opportunity manually. Details: &quot; &amp; {!$Flow.FaultMessage}</expression>
+    </formulas>
+    <formulas>
+        <name>fx_Renewal_Quote_Name</name>
+        <description>v2.1: names renewal quotes so the Close Won quote picker can tell them apart.</description>
+        <dataType>String</dataType>
+        <expression>LEFT({!Get_Opportunity.Name} &amp; &quot; - Renewal &quot; &amp; TEXT({!Get_Renewal_Quote.StartDate}), 255)</expression>
     </formulas>
     <interviewLabel>RLM Create Renewal Quote from Opp {!$Flow.CurrentDateTime}</interviewLabel>
     <label>RLM Create Renewal Quote from Opp</label>
@@ -539,6 +545,28 @@
         <object>OpportunityLineItem</object>
         <storeOutputAutomatically>true</storeOutputAutomatically>
     </recordLookups>
+    <recordLookups>
+        <name>Get_Renewal_Quote</name>
+        <label>Get Renewal Quote</label>
+        <description>v2.1: reads the new renewal quote's start date for its name.</description>
+        <locationX>176</locationX>
+        <locationY>2455</locationY>
+        <assignNullValuesIfNoRecordsFound>false</assignNullValuesIfNoRecordsFound>
+        <connector>
+            <targetReference>Update_Quote_Fields</targetReference>
+        </connector>
+        <filterLogic>and</filterLogic>
+        <filters>
+            <field>Id</field>
+            <operator>EqualTo</operator>
+            <value>
+                <elementReference>Initiate_Renewal_Action.renewRecordId</elementReference>
+            </value>
+        </filters>
+        <getFirstRecordOnly>true</getFirstRecordOnly>
+        <object>Quote</object>
+        <storeOutputAutomatically>true</storeOutputAutomatically>
+    </recordLookups>
     <recordUpdates>
         <name>Update_Quote_Fields</name>
         <label>Link Quote to Opportunity</label>
@@ -562,6 +590,12 @@
             <field>OpportunityId</field>
             <value>
                 <elementReference>recordId</elementReference>
+            </value>
+        </inputAssignments>
+        <inputAssignments>
+            <field>Name</field>
+            <value>
+                <elementReference>fx_Renewal_Quote_Name</elementReference>
             </value>
         </inputAssignments>
         <inputAssignments>

@@ -1,5 +1,5 @@
 /**
- * Tests for RepriceQuoteAction (demo-org variant: in-org Place Sales Transaction via QB_SalesTransactionService).
+ * Tests for RepriceQuoteAction (the source demo org variant: in-org Place Sales Transaction via QB_SalesTransactionService).
  * Real repricing can't run in tests, so the service is stubbed.
  */
 @isTest

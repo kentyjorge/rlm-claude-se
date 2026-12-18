@@ -1,5 +1,5 @@
 {
-  "_about": "RC-02 Demo Org Defaults catalogue. Each default has a read-only check and a targeted patch. Source of every rule: demo-org (<ORG_ID>), captured 2026-12-15. Add new defaults by copying an entry (see recipe 'Adding a default').",
+  "_about": "RC-02 Demo Org Defaults catalogue. Each default has a read-only check and a targeted patch. Source of every rule: the source demo org , captured 2026-12-15. Add new defaults by copying an entry (see recipe 'Adding a default').",
   "version": "1.1",
   "defaults": [
     {
@@ -98,7 +98,7 @@
           "patch": "report-only"
         }
       ],
-      "notes": "Recorded as-is from demo-org (identical to the Claude AI org). Differences are reported, never overwritten."
+      "notes": "Recorded as-is from the source demo org (identical to a second test org). Differences are reported, never overwritten."
     },
     {
       "id": "D-06",

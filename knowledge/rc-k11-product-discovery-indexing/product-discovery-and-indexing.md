@@ -1,6 +1,6 @@
 # RC-K11 Knowledge · Product Discovery & Indexing
 
-**Used by:** demo-a2 (sole owner of pricing sync and index rebuild, RC-20/20S), demo-a3 (RC-32 product list, RC-35 workspace), demo-a1 (gap G-08 / RC-12).
+**Used by:** A2 (sole owner of pricing sync and index rebuild, RC-20/20S), A3 (RC-32 product list, RC-35 workspace), A1 (gap G-08 / RC-12).
 **Read when:** new products don't appear in browse or search, after any catalog change, or when RC-32/RC-35 can't find the discovery classes.
 **Revenue Cloud line:** RLM v68.0. Paths are relative to `/services/data/v68.0`.
 

@@ -25,11 +25,19 @@ Moved out of SKILL.md to keep it short. Read on failure or for background.
 **Fix:** Step 0 check; adjust the inputs map.
 
 ### Issue: Explain returns no reasons, or its what-if misses payment-terms and Legal approvals
-**Cause:** `ExplainQuoteApprovalsAction` reads specific data-subflow outputs (`IsTransmit`, `TransmitReasons`, `DealDeskRequired`, …). In the source org's v12 subflow those outputs were removed, so its "why" only reflects the discount level.
+**Cause:** `ExplainQuoteApprovalsAction` reads specific data-subflow outputs (`IsRuleRouted`, `RuleReasons`, `DealDeskRequired`, …; renamed from the source build). In the source org's v12 subflow those outputs were removed, so its "why" only reflects the discount level.
 **Fix:** Use `GetQuoteApprovalContextAction` with a rules digest. Only keep Explain if your subflow returns the variables in `approval-flow-contract.json`.
 
+### Issue: Preview, Explain or Submit use an old approval level after a discount change
+**Cause:** `Quote.RLM_Approval_Level__c` is a MAX roll-up of `QuoteLineItem.RLM_Approval_Level_Calc__c`, which only pricing sets. Preview, the orchestration and the data subflow all read the stored value.
+**Fix:** Reprice first (`rca_repriceQuote`, RC-36), then preview or submit. Variant B's what-if is computed from the thresholds and labelled as an estimate until the quote is repriced.
+
+### Issue: Quote.Status stays Draft after a successful submit
+**Cause:** the ApprovalSubmission is InProgress with its work items, but the orchestration's "set status Pending" step updates a different field, or runs later (seen in the source org, Dec 17, 2026).
+**Fix:** Check `ApprovalSubmission.Status` and the `ApprovalWorkItem` records rather than `Quote.Status`. If the demo needs the status, check that step in the orchestration (RC-K12).
+
 ### Issue: The agent reports approvals that aren't part of the current process
-**Cause:** test quotes keep open work items from earlier orchestration versions (in the source org, obsolete "Transmit" steps from v6).
+**Cause:** test quotes keep open work items from earlier orchestration versions (in the source org, obsolete steps from v6).
 **Fix:** Recall or ignore old submissions. The instructions tell the agent not to present them as current.
 
 ### Issue: The agent approves or rejects for someone else
@@ -37,9 +45,10 @@ Moved out of SKILL.md to keep it short. Read on failure or for background.
 
 ## Notes
 - **Code provenance.**
-  - `QuoteApprovalService`, Preview, Explain and Submit are copied unchanged from the source org. Their comments mention other demo orgs ("maintwo", "rimini-street") and Transmit rules from an earlier build; the behaviour doesn't depend on them.
+  - `QuoteApprovalService`, Preview, Explain and Submit are copied from the source org with customer-specific names neutralised: the rule-routing outputs are now `IsRuleRouted`, `RuleApprovalLevel` and `RuleReasons`. Behaviour is unchanged.
   - `GetQuoteApprovalContextAction` was written for this recipe. It compiled cleanly in a check-only deploy, and its logic was run read-only against the source org (quote 00000292, 2 approvals). Its unit tests didn't run in that check-only deploy, so run them on first deploy.
 - **Security.** The actions are `with sharing`. Header fields are validated against the Quote schema and field access before the dynamic query, and the context action does no DML.
+- **Quoting server and playbooks:** RC-36 adds the ramp, reprice and deal-evaluation tools for the same MCP server, plus AI-client and Slack playbook templates. Their approval steps are: reprice → preview → explain/what-if → submit on an explicit yes. Change tools and playbook rows together (RC-K29).
 - **Pairs with:** the *Quote Clauses Setup and Workflow* recipe (the clause checkboxes that drive the Legal chain) and the standard Revenue Cloud MCP server (`reviewApprovalWorkItem`, `recallApprovalSubmission`) for approving and recalling from Slack.
 - **Rollback:**
   1. Remove the MCP tool entries.

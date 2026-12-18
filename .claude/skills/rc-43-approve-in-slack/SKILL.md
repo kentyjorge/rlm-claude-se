@@ -3,6 +3,8 @@ name: rc-43-approve-in-slack
 description: "Use when approvers should act on quote approvals in Slack via Slack Record Layouts (Approval Work Item and Quote). Needs the Slack app and connected setup; not for in-org approvals only."
 ---
 
+> **#Standard** · Part of the RC-00 Standard set. Owned by **A5**, Wave 2, after the quote approval flow works (RC-K12; RC-41 recommended). Renumbered from "RC-41" so it doesn't clash with RC-41 Quote Approval Tools for AI Agents. The layouts are built in Setup under the **browser lock**; nothing is deployed. Connecting the Slack workspace needs a **Slack workspace admin** (a user task). If it isn't connected before the demo, build the layouts anyway and present the Slack beat as talk track; the click path marks that scene "talk track".
+
 # RC-43 Deal Desk · Approve in Slack (Slack Record Layouts)
 
 ## Overview
@@ -12,7 +14,7 @@ Lets approvers act on Revenue Cloud quote approvals from Slack. The recipe creat
 
 It also covers the Slack connection prerequisites, a live test and a demo beat.
 
-Captured from the Keeper Security demo org (Dec 2026). There the layouts `APWISlackOne` and `QuoteSlackOne` were built in Setup and read back field by field (`slack-layouts.example.json`). That org's Slack workspace was **not connected**, so the end-to-end Slack approval is documented but **not yet tested**.
+Captured from a customer demo org (Dec 2026). There the layouts `APWISlackOne` and `QuoteSlackOne` were built in Setup and read back field by field (`slack-layouts.example.json`). That org's Slack workspace was **not connected**, so the end-to-end Slack approval is documented but **not yet tested**.
 
 Slack Record Layouts **aren't a Metadata API type**, so this recipe is a Setup (browser) procedure followed by a query check. Nothing is deployed.
 
@@ -45,7 +47,7 @@ sf api request rest "/services/data/v$API_VERSION/tooling/query?q=SELECT+Id,Deve
 - If layouts already exist for `ApprovalWorkItem` or `Quote`, stop and ask (AskUserQuestion) whether to reuse them or replace them; never overwrite an existing layout without confirmation.
 - In the browser, open **Setup → Slack Apps Setup** (`/lightning/setup/SlackSetupAssistant/home`) and record each item's state:
 
-| Item | Needed | Keeper state |
+| Item | Needed | Source org state |
 |---|---|---|
 | Agree to Salesforce Slack Integration Service terms | yes | done |
 | Sales Cloud for Slack switch | yes | off |
@@ -56,25 +58,25 @@ sf api request rest "/services/data/v$API_VERSION/tooling/query?q=SELECT+Id,Deve
 - Report the gaps to the user. Turning on switches and assigning permissions changes the org, so confirm with the user (AskUserQuestion) first. The workspace install is a user task. If the workspace can't be connected before the demo, still build the layouts and treat the Slack beat as talk track.
 
 ### Step 2: Create the Approval Work Item layout
-In the browser, go to **Setup → Object Manager → Approval Work Item → Slack Record Layouts → New** (`/lightning/setup/ObjectManager/ApprovalWorkItem/SlackRecordLayouts/view`). The wizard is titled *"Edit Record Layout for Salesforce for Slack Integrations"* and has four stages:
+In the browser, go to **Setup → Object Manager → Approval Work Item → Slack Record Layouts → New** (`/lightning/setup/ObjectManager/ApprovalWorkItem/SlackRecordLayouts/view`). **First screen (new, Dec 2026): Select a layout type.** Keep **Record CRUD Layout** (the default; it gives `ViewMode = recordcrud`, which Verify expects), not URL Unfurling Layout. The wizard is titled *"Edit Record Layout for Salesforce for Slack Integrations"* and then has four stages:
 
 1. **Assign Name and Fields:**
-   - Layout Name / API Name: `{{PREFIX}}_ApprovalWorkItem_Slack` (Keeper: `APWISlackOne`).
+   - Layout Name / API Name: `{{PREFIX}}_ApprovalWorkItem_Slack` (source org: `APWISlackOne`).
    - Move these fields to *Selected*, in this order: Approval Chain Name, Approval Condition Name, Approval Submission, Assigned To, Comments, Parent Work Item, Status, Related Record.
 2. **Customize Field Attributes:** Approval Work Item fields are platform-locked to *Edit + View, read-only*, so accept the defaults. The approve and reject decision comes from the approval card, not from editing fields.
 3. **Assign Actions:** leave *Selected* empty. The page says this list applies only to legacy Salesforce for Slack apps.
-4. **Assign Layouts:** tick the profiles your approvers use (Keeper: **System Administrator**, **RLM Sales Operations**). Leave the others unassigned, then save.
+4. **Assign Layouts:** tick the profiles your approvers use (Both source orgs: **System Administrator**, **RLM Sales Operations**). Leave the others unassigned, then save. **In browser automation, click the cell's "Unassigned" label, not the checkbox** (clicking the checkbox didn't register). The cell then shows the layout name. Re-read the grid before clicking Done.
 
 ### Step 3: Create the Quote layout
 In the browser, go to **Setup → Object Manager → Quote → Slack Record Layouts → New**:
 
-1. Name: `{{PREFIX}}_Quote_Slack` (Keeper: `QuoteSlackOne`). Fields, in order:
+1. Name: `{{PREFIX}}_Quote_Slack` (source org: `QuoteSlackOne`). Fields, in order:
 
 | # | Field | Display modes (stage 2) |
 |---|---|---|
 | 1 | Quote Name | Create, Edit, View; required (locked) |
 | 2 | Quote Currency | Create, Edit, View; required (locked) |
-| 3 | Account Name | Edit, View; read-only (locked) |
+| 3 | Account Name: the **standard Account lookup** (listed first), not the custom formula `RLM_Account_Name__c` | Edit, View; read-only (locked) |
 | 4 | Approval Level | Edit, View; read-only (locked) |
 | 5 | Discount Percent | Edit, View; read-only (locked) |
 | 6 | Payment Terms | Create, Edit, View |
@@ -85,7 +87,7 @@ In the browser, go to **Setup → Object Manager → Quote → Slack Record Layo
 3. Stage 3: no actions.
 4. Stage 4: the same profiles as Step 2. Then save.
 
-**Optional:** if approvals route on custom fields (for example a highest-line-discount roll-up, an approval band or a deal type), add those fields and Grand Total to the Quote layout, so the approver sees *why* the quote needs approval. Keeper kept the standard Approval Level and Discount Percent.
+**Optional:** if approvals route on custom fields (for example a highest-line-discount roll-up, an approval band or a deal type), add those fields and Grand Total to the Quote layout, so the approver sees *why* the quote needs approval. The source org kept the standard Approval Level and Discount Percent.
 
 ### Step 4: Connect Slack (user / Slack admin)
 Ask the user to:

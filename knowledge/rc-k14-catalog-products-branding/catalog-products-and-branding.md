@@ -1,6 +1,6 @@
 # QuantumBit Catalog, Products, and Branding
 
-Revenue Cloud v68.0 (Winter '27 / Release 264).
+Reference for MeshMesh. Revenue Cloud v68.0 (Winter '27 / Release 264).
 What the default QuantumBit product build ships. Object shapes are in [Product Data Model](../rc-k1-product-data-model/product-data-model.md). Pricing procedure steps are in [Pricing Procedures](../rc-k2-pricing-references/pricing-procedures.md).
 
 The catalog is loaded by `insert_quantumbit_pcm_data` from `datasets/sfdmu/qb/en-US/qb-pcm/` when `qb=true` (step 1 of `prepare_product_data`).
@@ -134,7 +134,10 @@ Procedures that ship with the build, bound to `RLM_SalesTransactionContext` unle
 - `datasets/sfdmu/qb/en-US/qb-pcm/` (`ProductCatalog.csv`, `ProductCategory.csv`, `ProductSellingModel.csv`, `Product2.csv`, `README.md`)
 - `datasets/sfdmu/qb/en-US/qb-prm/README.md`, `Account.csv`, `ChannelProgramLevel.csv`
 - `datasets/sfdmu/qb/en-US/qb-product-images/README.md`
+- `docs/meshmesh/pricing-procedures.md`
 
 ## Not verified here
 
 Price book names and unit prices. The full services SKU list beyond the four rows above. A QuantumBit brand hex outside the partner theme. Live-org record counts after a build.
+
+Source: adapted from Salesforce Revenue Cloud Base Foundations (bgaldino/rlm-base-dev, Apache 2.0): its advanced-approvals, product catalog and load-order (qb-pcm), and usage-setup material, Release 264. Paraphrased; see NOTICE.

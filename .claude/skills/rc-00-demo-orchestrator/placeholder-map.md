@@ -22,11 +22,10 @@ The child recipes use three token styles. All of them resolve from `demo-spec.js
 ## Prefixes
 | Token(s) | Source | Example |
 |---|---|---|
-| `{{PREFIX}}` | `$.prefixes.product` | `MSC` → `MSC-001` |
-| `{{CODE_PREFIX}}` | `$.prefixes.record` | `TX` → `TX_SUPPORT_LEVEL` |
-| `{{Prefix}}` (guided selling; custom demos only) | `$.prefixes.apex` | `QB_` → `QB_Guided_Quote` (qb-flow), or `TX_` → `TX_GuidedQuoteBuilder` (card-legacy) |
-| `{{prefix}}` (guided selling LWC; card-legacy only) | `$.prefixes.lwc` | `tx` → `txCardSelector` |
-| `{{CLASS_NAME_PREFIX}}` | The common leading word of `$.catalog.classifications[*].name` | `Transmit` |
+| `{{PREFIX}}` | `$.prefixes.product` | `DEMO` → `DEMO-SUB-01` |
+| `{{CODE_PREFIX}}` | `$.prefixes.record` | `AC` → `AC_SUPPORT_LEVEL` |
+| `{{Prefix}}` (guided selling; custom demos only) | `$.prefixes.apex` | `QB_` → `QB_Guided_Quote` (qb-flow) (card-legacy) |
+| `{{CLASS_NAME_PREFIX}}` | The common leading word of `$.catalog.classifications[*].name` | `Demo` |
 
 ## Catalog (A2)
 | Token / SPEC block | Source |
@@ -58,7 +57,6 @@ The child recipes use three token styles. All of them resolve from `demo-spec.js
 | `{{Brand}}` | `$.guidedSelling.brandLabel` |
 | RC-30 qb-flow: `Get_Product_*` lookups and builder constants `BUNDLE`/`FLOWS`/`API`/`API_GOV` | `$.guidedSelling.products` |
 | RC-30 qb-flow: `frmDefaultApiQty` / `defaultApiQuantity`, `frmApprovalNote` | `$.guidedSelling.apiQtyByUsage`, `$.guidedSelling.approvalNote` |
-| Card constants `cDealOptions` / `cNeedOptions` / `cTermOptions` (card-legacy) | `$.guidedSelling.dealTypes` / `.needs` (value, label, description, icon) / `.terms` |
 | Need → product mapping in the builder and the flow formulas | `$.guidedSelling.needs[*].products`, `.alwaysAdd`, `.volumeInputs` |
 | `{{BUNDLE_CODE}}` and the bundle rule | `$.guidedSelling.bundleRule.bundleCode` / `.whenNeedsAll` |
 | Hard-coded `TERM_PSM` in the builder class | Replace with `[SELECT Id FROM ProductSellingModel WHERE Name = :'<$.sellingModels.term>' AND Status = 'Active' LIMIT 1]` |
@@ -113,7 +111,7 @@ The child recipes use three token styles. All of them resolve from `demo-spec.js
 ## RC-40 Quote clauses (A5)
 | Token | Source |
 |---|---|
-| `{{PREFIX}}` (renames `AX_`) | `$.prefixes.record` (for example `TX` → `TX_SyncQuoteClauses`) |
+| `{{PREFIX}}` (renames `QC_`) | `$.prefixes.record` (for example `AC` → `AC_SyncQuoteClauses`) |
 | `{{CATEGORY_LABEL}}` / `{{CATEGORY_DEV_NAME}}` / `{{CATEGORY_DESCRIPTION}}` | `$.clauses.category.*` |
 | `{{CATEGORY_ID}}` | Runtime: ClauseCatgConfiguration Id, **15-character form** → `ledger:ids.clauseCategory` |
 | `{{CLAUSE_SET_NAME}}` | `$.clauses.clauseSetName` |
@@ -184,21 +182,20 @@ Rename only what you must. Every rename has to be applied consistently to the cl
 | Artefact family | Default | Rename when |
 |---|---|---|
 | `RLM_SalesTransaction*`, `RLM_PlaceSalesTransaction`, `RLM_PlpTestData` | **Keep** (shared by the whole suite) | Only on a name collision with different code. Then rename across **every** recipe that references them (RC-11, RC-32, RC-33, RC-34, RC-35) |
-| `TX_` / `tx` guided-selling artefacts | **Rename** to `$.prefixes.apex` / `$.prefixes.lwc` | Always for a new customer. The recipe's adaptation checklist (section 7) lists the files |
 | `RevConnectCallout` | Keep | On a collision only |
-| `Customer*` doc-gen artefacts | Keep (they deploy as-is) | When the customer will see the names. The recipe's build step 2 lists the 3 cross-references |
+| `QLM_*` doc-gen artefacts (RC-51) | Keep (neutral prefix; they deploy as-is) | Optional. The recipe's build step 2 lists the 3 cross-references |
 | `RLM_` lifecycle flows and fields | Keep | Never. They pair with the base `RLM_` flows |
 | `RevCloud`, `SelfOrgOAuthEC`, `SelfOrgNC`, `SelfOrg_OAuth_Callout_Access` | Keep ("names never change") | Never. If they exist, verify them instead. The permission set may be the org's own (any set that grants `SelfOrgOAuthEC-default`, e.g. `SelfOrgAuth`): reuse it |
-| `AX_` clause artefacts (RC-40): class, test, flows, category, permission set | **Rename** to `$.prefixes.record` + `_` | Always. Keep the clause-name constants identical to the clause names, en dash included |
+| `QC_` clause artefacts (RC-40): class, test, flows, category, permission set | **Rename** to `$.prefixes.record` + `_` | Always. Keep the clause-name constants identical to the clause names, en dash included |
 | QB_Customer_Quote and its mappers (RC-50 Stage 1) | **Never rename** | Customer copies are made by `brand_clone.py` (`<PFX>_Customer_Quote`, `<PFX>CustomerQuoteExtract/Transform`, new globalKeys, item Ids removed) |
 | `{{PREFIX}}_Close_Won_Create_Order` (RC-60) | Generated with `$.prefixes.record` | Always (via the generator) |
 | `QuoteRampController`, `quoteRampBuilder`, `Launch_Create_Ramps`, `Quote.Ramp_Lines` (RC-31) | Keep | On a collision only |
 | `Linked_Record__c`, `Group_Link__c`, `QuoteGroupWorkspaceController`, `quoteGroupWorkspace` (RC-35) | Keep the API names; set the labels to `$.workspace.linkedObjectLabel` | Rename the API names only if `$.workspace.renameObject` is true, consistently in every file |
 | `RLM_CustomPlpController`, `RLM_ConfiguratorLaunchService`, `rlmPlp*`, `rlmConfiguratorModal` (RC-32) | Keep (RC-33 and RC-35 reference them) | Never |
-| SOW bundle (RC-52): `Sow*`, `CecSow*`, `QuoteSowHtml`, `SOW_*` objects, prompt templates | Keep | Adapt the constants and prompt text only (RC-52 step 7) |
+| SOW bundle (RC-52): `Sow*`, `SowLabor*`, `QuoteSowHtml`, `SOW_*` objects, prompt templates | Keep | Adapt the constants and prompt text only (RC-52 step 7) |
 | `QuoteApprovalService` + the four actions (RC-41) | Keep | On a collision only (compare and back up first) |
 | `RLM_Create_Renewal_Quote_from_Opp`, `Opportunity.Renewal_Quote`, `RLM_Asset_Default_Renewal_Term` (RC-62) | Keep. They replace RC-61's v1 copies under the same names | Never |
-| `Quote_Doc_Group__c`, `CustomerDoc*Trigger`, `CustomerQuote*` mappers, `Customer_Quote` (RC-51 extension) | Keep, or rename to `$.prefixes.apex` when the customer will see the names | Rename consistently in the service, triggers, mappers (via `build_mappers.py`) and template |
+| `Quote_Doc_Group__c`, `QLM_Doc*Trigger`, `QLMCustomerQuote*` mappers, `QLM_Customer_Quote` (RC-51 extension) | Keep, or rename to `$.prefixes.apex` when the customer will see the names | Rename consistently in the service, triggers, mappers (via `build_mappers.py`) and template |
 
 ## RC-63 / RC-64 Asset groups (A4)
 | Token | Source |
@@ -226,6 +223,8 @@ Rename only what you must. Every rename has to be applied consistently to the cl
 |---|---|
 | RC-82 dashboard running user | `$.dashboards.runningUser` (null → deploying user) |
 | RC-82 invoice approver | `$.billing.invoiceApprover` (null → deploying user) |
+| `{{ACCOUNT_FLEXIPAGE}}` (RC-83) | `$.assetTimeline.accountFlexipage` (QuantumBit: `RLM_Account_Record_Page`) |
+| `{{PERMSET}}` (RC-83) | `$.assetTimeline.permset` (null → admins only) |
 | `{{ACCOUNT_FLEXIPAGE}}` (RC-83) | `$.assetTimeline.accountFlexipage` (QuantumBit: `RLM_Account_Record_Page`) |
 | `{{PERMSET}}` (RC-83) | `$.assetTimeline.permset` (null → admins only) |
 

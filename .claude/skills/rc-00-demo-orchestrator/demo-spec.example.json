@@ -1,8 +1,8 @@
 {
-  "_about": "Worked example. Composite of the Transmit Security 'Mosaic' catalog (rca-catalog recipe), its Identity + Fraud Starter bundle and CML (guided-selling recipe + CML knowledge reference) and the managed-print usage plan (usage recipe). Prices are demo placeholders. Replace every value for a new customer.",
+  "_about": "Worked example of a custom demo: fictional \"Acme Corp\" on the neutral catalog skeleton (RC-20). Replace every value for a real customer.",
   "demo": {
-    "name": "Transmit Mosaic Revenue Cloud Demo",
-    "customer": "Transmit Security",
+    "name": "Acme Corp Revenue Cloud Demo",
+    "customer": "Acme Corp",
     "industry": "Identity & Fraud SaaS",
     "presenter": "Solution Engineer",
     "demoDate": "2026-12-01",
@@ -12,9 +12,9 @@
     "_typeNote": "standard = QuantumBit demo org (catalog, branding from the active theme); custom = customer catalog/branding"
   },
   "org": {
-    "alias": "transmit-demo",
-    "myDomainUrl": "https://example-demo.my.salesforce.com",
-    "adminUsername": "admin@example-demo.com",
+    "alias": "acme-demo",
+    "myDomainUrl": "https://example.my.salesforce.com",
+    "adminUsername": "admin@example.com",
     "adminEmail": "admin@example.com",
     "apiVersion": "66.0",
     "isProduction": false,
@@ -22,10 +22,10 @@
     "sourceOrgAlias": null
   },
   "prefixes": {
-    "product": "MSC",
-    "record": "TX",
-    "apex": "TX_",
-    "lwc": "tx",
+    "product": "DEMO",
+    "record": "AC",
+    "apex": "AC_",
+    "lwc": "ac",
     "testQuote": "ZZ-TEST"
   },
   "modules": {
@@ -59,6 +59,12 @@
     "RC-83": true,
     "RC-02": true,
     "RC-64.1": true,
+    "RC-36": true,
+    "RC-42": true,
+    "RC-23": true,
+    "RC-67": true,
+    "RC-84": true,
+    "RC-24": true,
     "RC-70": true
   },
   "sellingModels": {
@@ -68,275 +74,112 @@
     "oneTime": "One-Time"
   },
   "catalog": {
-    "prefix": "MSC",
-    "codePrefix": "TX",
+    "prefix": "DEMO",
+    "codePrefix": "DM",
     "catalog": {
-      "name": "Mosaic Catalog",
-      "code": "TX_MOSAIC",
-      "description": "Transmit Security Mosaic platform: subscriptions, support and expert services.",
+      "name": "Demo Catalog",
+      "code": "DM_CATALOG",
+      "description": "Example catalog: subscriptions, support and services.",
       "categories": [
         {
           "name": "Subscription",
-          "code": "TX_CAT_SUB",
+          "code": "DM_CAT_SUB",
           "parent": null,
           "sort": 1
         },
         {
           "name": "Support",
-          "code": "TX_CAT_SUPPORT",
+          "code": "DM_CAT_SUPPORT",
           "parent": null,
           "sort": 2
         },
         {
-          "name": "Expert Services",
-          "code": "TX_CAT_SERVICES",
+          "name": "Services",
+          "code": "DM_CAT_SERVICES",
           "parent": null,
           "sort": 3
-        },
-        {
-          "name": "Identity",
-          "code": "TX_CAT_IDENTITY",
-          "parent": "TX_CAT_SUB",
-          "sort": 1
-        },
-        {
-          "name": "Fraud and Threat",
-          "code": "TX_CAT_FRAUD",
-          "parent": "TX_CAT_SUB",
-          "sort": 2
-        },
-        {
-          "name": "Verification",
-          "code": "TX_CAT_VERIFY",
-          "parent": "TX_CAT_SUB",
-          "sort": 3
-        },
-        {
-          "name": "Commercial",
-          "code": "TX_CAT_COMMERCIAL",
-          "parent": "TX_CAT_SUB",
-          "sort": 4
         }
       ]
     },
     "attributeCategory": {
-      "name": "Transmit Commercial",
-      "code": "TX_COMMERCIAL"
+      "name": "Demo Commercial",
+      "code": "DM_COMMERCIAL"
     },
     "attributes": [
       {
-        "code": "TX_BOOKING_TYPE",
+        "code": "DM_BOOKING_TYPE",
         "name": "Booking Type",
-        "developerName": "Transmit_Booking_Type",
+        "developerName": "Demo_Booking_Type",
         "default": "New Logo",
         "priceImpacting": false,
         "values": [
           "New Logo",
-          "Cross-Sell",
           "Expansion",
-          "Contractual ACV",
-          "Contractual Growth",
-          "Annual Increase",
-          "Renewal",
-          "Renewal Downgrade",
-          "Paid Pilot",
-          "One-Time Fee"
+          "Renewal"
         ]
       },
       {
-        "code": "TX_SUPPORT_LEVEL",
+        "code": "DM_SUPPORT_LEVEL",
         "name": "Support Level",
-        "developerName": "Transmit_Support_Level",
+        "developerName": "Demo_Support_Level",
         "default": "Standard",
         "priceImpacting": true,
         "values": [
           "Basic",
           "Standard",
-          "Advanced",
           "Premium"
-        ]
-      },
-      {
-        "code": "TX_SERVICE_LEVEL",
-        "name": "Service Level",
-        "developerName": "Transmit_Service_Level",
-        "default": "Standard",
-        "priceImpacting": true,
-        "values": [
-          "Basic",
-          "Standard",
-          "Mission Critical"
-        ]
-      },
-      {
-        "code": "TX_AGENT_TRAFFIC",
-        "name": "Agent Traffic Tier",
-        "developerName": "Transmit_Agent_Traffic_Tier",
-        "default": "Low",
-        "priceImpacting": true,
-        "values": [
-          "Low",
-          "Medium",
-          "High"
         ]
       }
     ],
     "classifications": [
       {
-        "name": "Transmit Subscription",
-        "code": "TX_PC_SUBSCRIPTION",
+        "name": "Demo Subscription",
+        "code": "DM_PC_SUBSCRIPTION",
         "attributes": [
-          "TX_BOOKING_TYPE"
+          "DM_BOOKING_TYPE"
         ]
       },
       {
-        "name": "Transmit Support",
-        "code": "TX_PC_SUPPORT",
+        "name": "Demo Support",
+        "code": "DM_PC_SUPPORT",
         "attributes": [
-          "TX_BOOKING_TYPE",
-          "TX_SUPPORT_LEVEL"
-        ]
-      },
-      {
-        "name": "Transmit Expert Service",
-        "code": "TX_PC_EXPERT_SERVICE",
-        "attributes": [
-          "TX_BOOKING_TYPE",
-          "TX_SERVICE_LEVEL"
-        ]
-      },
-      {
-        "name": "Transmit Agent Intelligence",
-        "code": "TX_PC_AGENT_INTELLIGENCE",
-        "attributes": [
-          "TX_BOOKING_TYPE",
-          "TX_AGENT_TRAFFIC"
+          "DM_BOOKING_TYPE",
+          "DM_SUPPORT_LEVEL"
         ]
       }
     ],
     "products": [
       {
-        "code": "MSC-001",
-        "name": "Mosaic B2C CIAM",
+        "code": "DEMO-SUB-01",
+        "name": "Demo Platform Subscription",
         "family": "Subscription",
-        "classification": "Transmit Subscription",
-        "category": "Identity",
-        "description": "Customer identity and access management. Priced per 1,000 monthly active users (MAU).",
+        "classification": "Demo Subscription",
+        "category": "Subscription",
+        "description": "Example subscription, priced per user per year.",
         "prices": {
-          "TERM": 258.75
+          "TERM": 100.0
         }
       },
       {
-        "code": "MSC-ORCH",
-        "name": "Mosaic Orchestration",
-        "family": "Subscription",
-        "classification": "Transmit Subscription",
-        "category": "Identity",
-        "description": "No-code identity journey orchestration. Included with Mosaic platform subscriptions.",
-        "prices": {
-          "TERM": 0
-        }
-      },
-      {
-        "code": "MSC-DRS",
-        "name": "Detection & Response Core",
-        "family": "Subscription",
-        "classification": "Transmit Subscription",
-        "category": "Fraud and Threat",
-        "description": "Real-time fraud, bot and account-takeover detection. Priced per 10M login/events block.",
-        "prices": {
-          "TERM": 17500
-        }
-      },
-      {
-        "code": "MSC-IDV",
-        "name": "Identity Verification",
-        "family": "Subscription",
-        "classification": "Transmit Subscription",
-        "category": "Verification",
-        "description": "Document and selfie-based identity verification. Priced per ID check.",
-        "prices": {
-          "TERM": 1.5
-        }
-      },
-      {
-        "code": "MSC-AGENT",
-        "name": "Agent Intelligence",
-        "family": "Subscription",
-        "classification": "Transmit Agent Intelligence",
-        "category": "Fraud and Threat",
-        "description": "Detects, verifies and governs AI agent traffic. Priced by agent traffic tier.",
-        "prices": {
-          "TERM": 40000
-        }
-      },
-      {
-        "code": "MSC-PLAT",
-        "name": "Mosaic Platform Fee",
-        "family": "Subscription",
-        "classification": "Transmit Subscription",
-        "category": "Commercial",
-        "description": "Platform fee that trues the subscription up to the $100K annual minimum.",
-        "prices": {
-          "TERM": 0
-        }
-      },
-      {
-        "code": "MSC-SUP",
-        "name": "Support Plan",
+        "code": "DEMO-SUP-01",
+        "name": "Demo Support",
         "family": "Support",
-        "classification": "Transmit Support",
+        "classification": "Demo Support",
         "category": "Support",
-        "description": "Support plan (Basic, Standard, Advanced, Premium). 20% of subscription, $18K minimum for Standard.",
+        "description": "Example support plan with a price-impacting support level.",
         "prices": {
-          "TERM": 18000
+          "TERM": 10000.0
         }
       },
       {
-        "code": "MSC-TAM",
-        "name": "Technical Account Manager",
-        "family": "Expert Services",
-        "classification": "Transmit Expert Service",
-        "category": "Expert Services",
-        "description": "Named technical account manager (Basic, Standard, Mission Critical).",
+        "code": "DEMO-SVC-01",
+        "name": "Demo Onboarding Service",
+        "family": "Services",
+        "classification": "Demo Subscription",
+        "category": "Services",
+        "description": "Example one-time service.",
         "prices": {
-          "TERM": 120000,
-          "ONE": 60000
-        }
-      },
-      {
-        "code": "MSC-FDE",
-        "name": "Forward Deployed Engineer",
-        "family": "Expert Services",
-        "classification": "Transmit Expert Service",
-        "category": "Expert Services",
-        "description": "Embedded engineer for implementation and optimization.",
-        "prices": {
-          "TERM": 250000,
-          "ONE": 75000
-        }
-      },
-      {
-        "code": "MSC-FRAUD",
-        "name": "Fraud Management Service",
-        "family": "Expert Services",
-        "classification": "Transmit Expert Service",
-        "category": "Expert Services",
-        "description": "Managed fraud operations service. Requires Standard support or higher.",
-        "prices": {
-          "TERM": 60000,
-          "ONE": 25000
-        }
-      },
-      {
-        "code": "MSC-PS",
-        "name": "Professional Services",
-        "family": "Expert Services",
-        "classification": "Transmit Expert Service",
-        "category": "Expert Services",
-        "description": "Implementation professional services, billed per hour.",
-        "prices": {
-          "ONE": 275
+          "ONE": 5000.0
         }
       }
     ],
@@ -344,125 +187,51 @@
       "_convention": "Positive value = discount, negative value = markup. Type Percentage or Amount. One rule is created per product x value x selling model the product is sold on. The default value has no rule (it is the base price).",
       "rules": [
         {
-          "product": "MSC-SUP",
-          "attribute": "TX_SUPPORT_LEVEL",
+          "product": "DEMO-SUP-01",
+          "attribute": "DM_SUPPORT_LEVEL",
           "value": "Basic",
           "type": "Percentage",
           "amount": 50
         },
         {
-          "product": "MSC-SUP",
-          "attribute": "TX_SUPPORT_LEVEL",
-          "value": "Advanced",
-          "type": "Percentage",
-          "amount": -25
-        },
-        {
-          "product": "MSC-SUP",
-          "attribute": "TX_SUPPORT_LEVEL",
+          "product": "DEMO-SUP-01",
+          "attribute": "DM_SUPPORT_LEVEL",
           "value": "Premium",
           "type": "Percentage",
           "amount": -50
-        },
-        {
-          "product": "MSC-AGENT",
-          "attribute": "TX_AGENT_TRAFFIC",
-          "value": "Medium",
-          "type": "Amount",
-          "amount": -20000
-        },
-        {
-          "product": "MSC-AGENT",
-          "attribute": "TX_AGENT_TRAFFIC",
-          "value": "High",
-          "type": "Amount",
-          "amount": -45000
-        },
-        {
-          "product": "MSC-TAM",
-          "attribute": "TX_SERVICE_LEVEL",
-          "value": "Basic",
-          "type": "Percentage",
-          "amount": 25
-        },
-        {
-          "product": "MSC-TAM",
-          "attribute": "TX_SERVICE_LEVEL",
-          "value": "Mission Critical",
-          "type": "Percentage",
-          "amount": -50
-        },
-        {
-          "product": "MSC-FDE",
-          "attribute": "TX_SERVICE_LEVEL",
-          "value": "Basic",
-          "type": "Percentage",
-          "amount": 25
-        },
-        {
-          "product": "MSC-FDE",
-          "attribute": "TX_SERVICE_LEVEL",
-          "value": "Mission Critical",
-          "type": "Percentage",
-          "amount": -50
-        },
-        {
-          "product": "MSC-FRAUD",
-          "attribute": "TX_SERVICE_LEVEL",
-          "value": "Basic",
-          "type": "Percentage",
-          "amount": 25
-        },
-        {
-          "product": "MSC-FRAUD",
-          "attribute": "TX_SERVICE_LEVEL",
-          "value": "Mission Critical",
-          "type": "Percentage",
-          "amount": -50
         }
-      ]
-    },
-    "expectedResults": {
-      "productsInBrowse": 11,
-      "priceBookEntries": 14,
-      "productAttributeDefinitions": 17,
-      "levelRules": 17,
-      "spotChecks": [
-        "MSC-TAM Mission Critical (Term) = 180000",
-        "MSC-AGENT High (Term) = 85000",
-        "MSC-SUP Basic (Term) = 9000; Premium = 27000"
       ]
     }
   },
   "bundles": [
     {
-      "code": "MSC-BNDL-STARTER",
-      "name": "Mosaic Identity + Fraud Starter",
-      "category": "Commercial",
+      "code": "DEMO-BNDL-STARTER",
+      "name": "Demo Starter Bundle",
+      "category": "Subscription",
       "prices": {
         "TERM": 0
       },
       "configureDuringSale": "Allowed",
       "groups": [
         {
-          "code": "TX_GRP_CORE",
+          "code": "DM_GRP_CORE",
           "name": "Core Platform",
           "min": 1,
-          "max": 10,
+          "max": 5,
           "sequence": 1
         },
         {
-          "code": "TX_GRP_SERVICES",
+          "code": "DM_GRP_SERVICES",
           "name": "Support & Services",
-          "min": 1,
+          "min": 0,
           "max": 5,
           "sequence": 2
         }
       ],
       "components": [
         {
-          "productCode": "MSC-001",
-          "group": "TX_GRP_CORE",
+          "productCode": "DEMO-SUB-01",
+          "group": "DM_GRP_CORE",
           "required": true,
           "default": true,
           "quantity": 1,
@@ -472,74 +241,40 @@
           "sequence": 1
         },
         {
-          "productCode": "MSC-ORCH",
-          "group": "TX_GRP_CORE",
-          "required": true,
+          "productCode": "DEMO-SUP-01",
+          "group": "DM_GRP_SERVICES",
+          "required": false,
           "default": true,
           "quantity": 1,
           "quantityEditable": false,
-          "includedInBundlePrice": true,
+          "includedInBundlePrice": false,
           "quantityScaleMethod": null,
           "sequence": 2
         },
         {
-          "productCode": "MSC-DRS",
-          "group": "TX_GRP_CORE",
+          "productCode": "DEMO-SVC-01",
+          "group": "DM_GRP_SERVICES",
           "required": false,
-          "default": true,
+          "default": false,
           "quantity": 1,
           "quantityEditable": true,
           "includedInBundlePrice": false,
           "quantityScaleMethod": null,
           "sequence": 3
-        },
-        {
-          "productCode": "MSC-PLAT",
-          "group": "TX_GRP_CORE",
-          "required": true,
-          "default": true,
-          "quantity": 1,
-          "quantityEditable": false,
-          "includedInBundlePrice": false,
-          "quantityScaleMethod": null,
-          "sequence": 4
-        },
-        {
-          "productCode": "MSC-SUP",
-          "group": "TX_GRP_SERVICES",
-          "required": true,
-          "default": true,
-          "quantity": 1,
-          "quantityEditable": false,
-          "includedInBundlePrice": false,
-          "quantityScaleMethod": null,
-          "sequence": 1
-        },
-        {
-          "productCode": "MSC-FRAUD",
-          "group": "TX_GRP_SERVICES",
-          "required": false,
-          "default": false,
-          "quantity": 1,
-          "quantityEditable": false,
-          "includedInBundlePrice": false,
-          "quantityScaleMethod": null,
-          "sequence": 2
         }
       ],
       "cmlRules": {
-        "modelName": "MosaicBundle",
-        "_source": "cml-writing-and-best-practices reference, 'Full working model (MosaicBundle V1)'",
+        "modelName": "DemoStarterBundle",
+        "_source": "RC-K4 field notes (generic ExampleBundle pattern)",
         "portRelations": [
-          "detectionresponsecore",
           "supportplan",
-          "fraudmanagementservice"
+          "addonservice"
         ],
-        "cml": "property allowMissingRelations = \"true\";\ntype LineItem;\ntype MosaicIdentityFraudStarter : LineItem {\nrelation detectionresponsecore : DetectionResponseCore[0..1];\nrelation supportplan : SupportPlan[0..1];\nrelation fraudmanagementservice : FraudManagementService[0..1];\n@(configurable = false)\nboolean needsHigherSupport;\nconstraint(needsHigherSupport <-> (fraudmanagementservice[FraudManagementService] > 0 && supportplan[SupportPlan].Transmit_Support_Level == \"Basic\"));\nmessage(needsHigherSupport, \"When Fraud Management is selected, support level must be Standard or above.\", \"Error\");\n@(configurable = false)\nboolean suggestFraud;\nconstraint(suggestFraud <-> (detectionresponsecore[DetectionResponseCore] > 0 && fraudmanagementservice[FraudManagementService] == 0));\nmessage(suggestFraud, \"When Detection and Response Core is selected, it is suggested to include Fraud Management Services as well\", \"Warning\");\n}\ntype DetectionResponseCore : LineItem;\ntype SupportPlan : LineItem {\n@(defaultValue = \"Basic\")\nstring Transmit_Support_Level = [\"Basic\", \"Standard\", \"Advanced\", \"Premium\"];\n}\ntype FraudManagementService : LineItem {\n@(defaultValue = \"Standard\")\nstring Transmit_Service_Level = [\"Basic\", \"Standard\", \"Mission Critical\"];\n}"
+        "cml": "property allowMissingRelations = \"true\";\ntype LineItem;\ntype DemoStarterBundle : LineItem {\nrelation supportplan : SupportPlan[0..1];\nrelation addonservice : AddOnService[0..1];\n@(configurable = false)\nboolean needsHigherSupport;\nconstraint(needsHigherSupport <-> (addonservice[AddOnService] > 0 && supportplan[SupportPlan].Support_Level == \"Basic\"));\nmessage(needsHigherSupport, \"When the onboarding service is selected, support level must be Standard or above.\", \"Error\");\n}\ntype SupportPlan : LineItem {\n@(defaultValue = \"Standard\")\nstring Support_Level = [\"Basic\", \"Standard\", \"Premium\"];\n}\ntype AddOnService : LineItem;\n"
       },
       "family": "Subscription",
-      "description": "Starter bundle: CIAM, Orchestration, Detection & Response, Platform Fee and Support. Fraud Management optional.",
-      "_note": "Created ONLY by the A2 bundles step (Type=Bundle on insert). Never list bundles in catalog.products: the catalog script would create them as simple products."
+      "description": "Example bundle: platform subscription with optional support and onboarding.",
+      "_note": "Neutral example; replace for a real catalog."
     }
   ],
   "usageProducts": [
@@ -668,7 +403,7 @@
     }
   ],
   "guidedSelling": {
-    "brandLabel": "Mosaic Guided Quote",
+    "brandLabel": "Acme Guided Quote",
     "dealTypes": [
       {
         "value": "New",
@@ -693,60 +428,28 @@
     ],
     "needs": [
       {
-        "value": "Identity",
-        "label": "Customer Identity",
-        "description": "Passwordless, MFA and journey orchestration.",
-        "icon": "utility:user",
+        "value": "Platform",
+        "label": "Platform",
+        "description": "Core subscription, priced per user.",
+        "icon": "utility:apps",
         "products": [
           {
-            "code": "MSC-001",
-            "qty": "MAX(1, CEILING(mau/1000))"
-          },
-          {
-            "code": "MSC-ORCH",
-            "qty": "1"
+            "code": "DEMO-SUB-01",
+            "qty": "MAX(1, users)"
           }
         ],
         "requiresVolume": [
-          "mau"
+          "users"
         ]
       },
       {
-        "value": "Fraud",
-        "label": "Fraud & ATO",
-        "description": "Bot, fraud and account-takeover detection.",
-        "icon": "utility:shield",
+        "value": "Support",
+        "label": "Support",
+        "description": "Support plan with a support level.",
+        "icon": "utility:help",
         "products": [
           {
-            "code": "MSC-DRS",
-            "qty": "MAX(1, CEILING(logins/10000000))"
-          }
-        ],
-        "requiresVolume": [
-          "logins"
-        ]
-      },
-      {
-        "value": "IDV",
-        "label": "Identity Verification",
-        "description": "Document and selfie checks.",
-        "icon": "utility:identity",
-        "products": [
-          {
-            "code": "MSC-IDV",
-            "qty": "10000"
-          }
-        ],
-        "requiresVolume": []
-      },
-      {
-        "value": "Agent",
-        "label": "AI Agent Traffic",
-        "description": "Detect and govern AI agent traffic.",
-        "icon": "utility:agent_astro",
-        "products": [
-          {
-            "code": "MSC-AGENT",
+            "code": "DEMO-SUP-01",
             "qty": "1"
           }
         ],
@@ -755,14 +458,9 @@
     ],
     "volumeInputs": [
       {
-        "name": "mau",
-        "label": "Monthly active users",
-        "default": 100000
-      },
-      {
-        "name": "logins",
-        "label": "Logins per month",
-        "default": 10000000
+        "name": "users",
+        "label": "Users",
+        "default": 500
       }
     ],
     "terms": [
@@ -781,27 +479,16 @@
       }
     ],
     "defaultTerm": "36",
-    "alwaysAdd": [
-      {
-        "code": "MSC-PLAT",
-        "qty": "1",
-        "when": "Identity|Fraud"
-      },
-      {
-        "code": "MSC-SUP",
-        "qty": "1",
-        "when": "Identity|Fraud"
-      }
-    ],
+    "alwaysAdd": [],
     "bundleRule": {
-      "bundleCode": "MSC-BNDL-STARTER",
+      "bundleCode": "DEMO-BNDL-STARTER",
       "whenNeedsAll": [
         "Identity",
         "Fraud"
       ]
     },
-    "variant": "card-legacy",
-    "_variantNote": "qb-flow = QuantumBit Guided Quote flow (RC-30 default, standard demos); card-legacy = TX card build (needs/dealTypes/terms below)",
+    "variant": "qb-flow",
+    "_variantNote": "qb-flow = the QuantumBit Guided Quote flow (RC-30). For another catalog, adapt the flow lookups and builder constants (RC-30 section 8).",
     "flowApiName": "QB_Guided_Quote",
     "actionLabel": "Guided Quote",
     "products": {
@@ -856,7 +543,7 @@
         "key": "acct1",
         "name": "Northwind Bank",
         "opportunity": {
-          "name": "Northwind Bank - Mosaic Platform",
+          "name": "Northwind Bank - Platform",
           "closeDateOffsetDays": 30
         },
         "scenes": [
@@ -865,12 +552,11 @@
             "type": "guidedQuote",
             "inputs": {
               "needs": [
-                "Identity",
-                "Fraud"
+                "Platform",
+                "Support"
               ],
               "volumes": {
-                "mau": 100000,
-                "logins": 10000000
+                "users": 500
               },
               "termMonths": 36
             }
@@ -912,7 +598,7 @@
             "type": "amend",
             "addProducts": [
               {
-                "code": "MSC-AGENT",
+                "code": "DEMO-SVC-01",
                 "qty": 1
               }
             ]
@@ -926,18 +612,16 @@
     ]
   },
   "expectedResults": {
-    "productsInBrowse": 12,
-    "priceBookEntries": 15,
-    "productAttributeDefinitions": 17,
-    "levelRules": 17,
+    "productsInBrowse": 4,
+    "priceBookEntries": 4,
+    "productAttributeDefinitions": 3,
+    "levelRules": 2,
     "spotChecks": [
-      "MSC-TAM Mission Critical (Term) = 180000",
-      "MSC-AGENT High (Term) = 85000",
-      "MSC-SUP Basic (Term) = 9000; Premium = 27000"
+      "DEMO-SUP-01 Basic (Term) = 5000; Standard = 10000; Premium = 15000"
     ],
-    "_note": "productsInBrowse / priceBookEntries = catalog recipe counts (11 / 14) + 1 for the bundle (checked after G2b). Usage plan is counted separately.",
-    "guidedQuoteTotal": 360000,
-    "guidedQuoteTotalNote": "Transmit 36-month Identity + Fraud at minimum: $100K/yr with Platform Fee true-up + $20K Support (guided-selling recipe section 6)"
+    "_note": "Skeleton catalog (3 products) + 1 bundle.",
+    "guidedQuoteTotal": null,
+    "guidedQuoteTotalNote": "Set after the first guided quote in the target org."
   },
   "_aboutModules": "Filled by the run-time menu (menu.md). Keys are rcIds; RC-20B = bundles & configuration rules.",
   "seed": {
@@ -994,11 +678,11 @@
   },
   "clauses": {
     "category": {
-      "masterLabel": "Transmit Commercial Terms",
-      "developerName": "TX_Commercial_Terms",
+      "masterLabel": "Commercial Terms",
+      "developerName": "AC_Commercial_Terms",
       "description": "Standard commercial, security, services and legal terms."
     },
-    "clauseSetName": "Transmit Standard Terms",
+    "clauseSetName": "Standard Terms",
     "paymentTermsField": "RLM_Payment_Terms__c",
     "limitationField": "Include_Limitation_Clause__c",
     "autoRenewField": "Auto_Renewal_Clause__c",
@@ -1055,14 +739,19 @@
     ],
     "exposeVia": [
       "mcp"
-    ]
+    ],
+    "newChain": {
+      "approverGroup": "",
+      "trigger": "",
+      "_note": "RC-42 (draft) only"
+    }
   },
   "closeWon": {
     "closedWonStage": "Closed Won",
     "quoteAcceptedStatus": "Accepted",
     "approvalField": null,
     "oppFlexipage": "RLM_Opportunity_Record_Page",
-    "anchorAction": "Opportunity.TX_Guided_Quote",
+    "anchorAction": "Opportunity.QB_Guided_Quote",
     "alignFlow": "<prefix>_Order_Align_To_Quote_Contract",
     "appName": "RLM_Revenue_Cloud"
   },
@@ -1116,9 +805,9 @@
     "legacyClone": {
       "sourceTemplate": "RLM_Sales_Proposal_Document",
       "useShippedTemplate": true,
-      "targetTemplate": "TX_Customer_Quote",
-      "targetExtract": "TXCustomerQuoteExtract",
-      "targetTransform": "TXCustomerQuoteTransform",
+      "targetTemplate": "AC_Customer_Quote",
+      "targetExtract": "ACCustomerQuoteExtract",
+      "targetTransform": "ACCustomerQuoteTransform",
       "_note": "RC-50 Appendix A only (copying a non-QB template from another org)"
     },
     "template": {
@@ -1133,10 +822,10 @@
       "_pathNote": "auto = decide in RC-50 Step 1: A new org, B overwrite (rekey), C Word file only, current = byte-identical, nothing to deploy",
       "stage2": {
         "enabled": true,
-        "prefix": "TX",
+        "prefix": "AC",
         "brandFile": ".demo/A3/doc/brand.json",
         "sellerText": {
-          "QuantumBit Solutions": "Transmit Security"
+          "QuantumBit Solutions": "Acme Corp"
         },
         "replaceLegalText": false
       },
@@ -1185,7 +874,10 @@
     "createOrdersActionAvailable": null,
     "pricingProcedureRouting": [],
     "leftoverRuntimeVersions": [],
-    "defaultProcedureActiveVersion": null
+    "defaultProcedureActiveVersion": null,
+    "rampMultiSchedule": null,
+    "activePricingProcedure": null,
+    "_v29": "rampMultiSchedule: Settings:RevenueManagement enableGroupRampMultiSchedulePref (RC-31 expects a RampScheduleGroup parent when true). activePricingProcedure: DeveloperName + active version from Revenue Settings (RC-22 Step 0)."
   },
   "orgDefaults": {
     "apply": [
@@ -1212,7 +904,8 @@
   },
   "billing": {
     "invoiceApprover": null,
-    "_note": "RC-82 approver on both invoice approval processes; null = the deploying user"
+    "_note": "RC-82 approver on both invoice approval processes; null = the deploying user",
+    "runPlan": "rc-84 plan.example.json"
   },
   "assetTimeline": {
     "accountFlexipage": "RLM_Account_Record_Page",
@@ -1226,6 +919,22 @@
       "seedHistory": false,
       "_seedNote": "only in a disposable org or on the capture set"
     }
+  },
+  "usage": {
+    "ratingRun": {
+      "asset": "",
+      "months": 2
+    }
+  },
+  "aiTools": {
+    "serverName": "",
+    "playbooks": [
+      "ai-client",
+      "slack"
+    ]
+  },
+  "history": {
+    "plan": "rc-67 plan.example.json"
   },
   "clickPath": {
     "enabled": true,

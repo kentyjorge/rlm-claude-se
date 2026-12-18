@@ -43,7 +43,13 @@ Moved out of SKILL.md to keep it short. Read on failure or for background.
 **Cause:** the assets have no RenewalTerm, or none of the asset products are on the opportunity's products. The flow matches assets to OpportunityLineItem.Product2Id.
 **Fix:** Step 6, and make sure the renewal opp has its products (created by the base renewal-opportunity flow).
 
+## Verified upstream (Release 264)
+- **Don't reprice a renewal quote after its order is activated.** A Force reprice after activation set renewal (and cancellation) totals to 0 in upstream tests. The date-sync flows here change dates, not prices; don't add a reprice step to them.
+- **Renewal prices land on detail rows.** On renewal, cancellation and negative amendment lines, the unit price moves to `QuoteLineDetail` / `OrderItemDetail` and the parent `UnitPrice` is null. Read the detail rows or `GrandTotal` when checking a renewal, not the line-level `UnitPrice`.
+- **Read-back:** `sf data query -o "$ORG" -q "SELECT QuoteLineItemId, UnitPrice, Quantity, TotalPrice FROM QuoteLineDetail WHERE QuoteLineItem.QuoteId = '<RENEWAL_QUOTE_ID>'"`
+- Source: Revenue Cloud Base Foundations (Apache 2.0), asset lifecycle changes, reviewed 05fd64ac.
+
 ## Notes
 - Flows 2 and 3 use the AsyncAfterCommit path, so they work however the amendment is created: ARC actions, the Transaction Line Editor or the API.
 - **Amendment quote caution:** any custom tool that "syncs a quote to target quantities" must not DELETE or PATCH amendment lines tied to existing assets; Place Sales Transaction rejects or misapplies it. Change those lines by delta, or use the standard amendment editor. Only add genuinely new products as new lines.
-- Source demo: Visual Edge IT Revenue Cloud demo (Nov 2026). `SOURCE_*.flow-meta.xml` are the original flows before the fixes in this recipe.
+- Source demo: a customer Revenue Cloud demo (Nov 2026). `SOURCE_*.flow-meta.xml` are the original flows before the fixes in this recipe.

@@ -26,7 +26,7 @@ Adds a **Close Won & Create Order** button to the Opportunity record page in a R
 
 In the RC-00 storyline, scenes S5 (contract) and S6 (close won + order) are **one click**.
 
-**Source of truth:** `QB_Close_Won_Create_Order` **v4** and `QB_Order_Align_To_Quote_Contract` **v2**, active in demo-org (Dec 15, 2026). The generator's default output is byte-identical to both. They're based on the reference org's `RLM_Close_Won_Create_Order` v2 (`demo-org`).
+**Source of truth:** `QB_Close_Won_Create_Order` **v4** and `QB_Order_Align_To_Quote_Contract` **v2**, active in the source demo org (Dec 15, 2026). The generator's default output is byte-identical to both. They're based on the reference org's `RLM_Close_Won_Create_Order` v2 (`<test-org-alias>`).
 
 ## Prerequisites
 
@@ -160,7 +160,7 @@ sf data query --target-org "$ORG" -q "SELECT ContractNumber, Status, StartDate, 
 sf data query --target-org "$ORG" -q "SELECT OrderNumber, Status, EffectiveDate, ContractId, Description FROM Order WHERE QuoteId = '<quoteId>'"
 sf data query --target-org "$ORG" -q "SELECT StartDate, ContractId, Status, Opportunity.SyncedQuoteId, Opportunity.Amount, GrandTotal FROM Quote WHERE Id = '<quoteId>'"
 ```
-demo-org evidence (Dec 15, 2026): N1 contract 00000111 / order 00000112; N2 00000112 / 00000113; N3 00000110 / 00000114; renewal 00000113 / 00000115. The sync step is deployed but **not yet verified**.
+The source demo org evidence (Dec 15, 2026): N1 contract 00000111 / order 00000112; N2 00000112 / 00000113; N3 00000110 / 00000114; renewal 00000113 / 00000115. The sync step is deployed but **not yet verified**.
 
 ## Undo (draft, untested: run on a scratch org before relying on it)
 Confirm with the user (AskUserQuestion) first. Activated contracts and orders created during tests can't be deleted; leave them and the ZZ-TEST accounts.

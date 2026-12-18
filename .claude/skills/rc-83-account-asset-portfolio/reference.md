@@ -20,3 +20,14 @@ Lower `apiVersion` in the meta files and `sourceApiVersion` (see Prerequisites).
 
 ### Issue: The test fails on insert in the target org
 The test inserts an Account, two Assets and AssetStatePeriods (with Amount set, which the source org required). If the target org has validation rules or required fields on these objects, adjust the test setup.
+
+## Verified upstream (Release 264)
+Source: mesh-mesh-rev v2.9, RC-83 review of Dec 15, 2026.
+- Validate-only deploy to a second test org (the source org) **succeeded**. The service tests **pass, with 100% coverage**.
+- **ChartJs** static resource: the source org already has an identical one (Chart.js 4.5.1, 208,522 bytes); Step 1's check covers it.
+- No clash with RC-80, RC-81 or RC-82: none of them ships a ChartJs resource or uses these names.
+- The QuantumBit Account page is `RLM_Account_Record_Page`. RC-02 doesn't touch the Account record page, so placing the component doesn't conflict with its page tidy.
+
+## Version history
+- **v1.1 (Dec 15, 2026):** renumbered RC-83 and made an optional Analytics module in RC-00; review notes.
+- **v1.0 (Dec 15, 2026):** first published as RC-81.

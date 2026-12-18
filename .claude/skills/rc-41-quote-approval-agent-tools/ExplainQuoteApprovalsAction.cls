@@ -4,7 +4,7 @@
  *
  *   WHO  : the Advanced Approvals Preview Approval API (QuoteApprovalService.previewApprovals),
  *          i.e. the active RLM_Quote_Smart_Approval orchestration evaluated against the saved quote.
- *   WHY  : the orchestration's own data subflow RLM_Quote_Approval_Data (Transmit reasons, levels,
+ *   WHY  : the orchestration's own data subflow RLM_Quote_Approval_Data (rule reasons, levels,
  *          Deal Desk, payment terms). It is run inside a savepoint and rolled back, so nothing is saved.
  *   WHAT-IF: proposed line discounts / payment terms are applied inside a savepoint, the same subflow
  *          is run, and everything is rolled back. (The Preview API itself can only evaluate the saved
@@ -33,9 +33,9 @@ public with sharing class ExplainQuoteApprovalsAction {
         public Boolean success;
         @InvocableVariable(label='Error Message' description='Populated when success is false.')
         public String errorMessage;
-        @InvocableVariable(label='Current Level' description='Approval level from the org approval rules (Transmit quotes: 0 none, 1 Sales Leader, 2 President; other quotes: discount approval level).')
+        @InvocableVariable(label='Current Level' description='Approval level from the org approval rules (rule-routed quotes: 0 none, 1 Sales Leader, 2 President; other quotes: discount approval level).')
         public Integer currentLevel;
-        @InvocableVariable(label='Current Level Label' description='Approvers that the Preview Approval API says will be required, e.g. "Transmit Sales Leader, Transmit President", or "None".')
+        @InvocableVariable(label='Current Level Label' description='Approvers that the Preview Approval API says will be required, e.g. "Sales Leader, President", or "None".')
         public String currentLevelLabel;
         @InvocableVariable(label='Summary' description='Markdown explanation: who approves (Preview Approval API), why (the approval rules that fired, with the values that triggered them), the discounted lines, and the what-if result. Present this to the user.')
         public String summary;
@@ -58,8 +58,8 @@ public with sharing class ExplainQuoteApprovalsAction {
     private class Evaluation {
         public Boolean ok = false;
         public String error;
-        public Boolean isTransmit = false;
-        public Integer transmitLevel = 0;
+        public Boolean isRuleRouted = false;
+        public Integer ruleLevel = 0;
         public Integer discountLevel = 0;
         public Boolean dealDesk = false;
         public String paymentTerms;
@@ -69,7 +69,7 @@ public with sharing class ExplainQuoteApprovalsAction {
 
     @InvocableMethod(
         label='Explain Quote Approvals'
-        description='Explains which approvals a quote needs and who approves (from the Preview Approval API, i.e. the active approval process), why each approval is triggered (the org approval rules, e.g. Transmit discount, term, uplift and Platform Fee rules, with the actual values), and the discounted lines. Supports a what-if with proposed line discounts or payment terms, evaluated by the same rules and rolled back so nothing is saved.'
+        description='Explains which approvals a quote needs and who approves (from the Preview Approval API, i.e. the active approval process), why each approval is triggered (the org approval rules, e.g. discount, term, uplift and platform-fee rules, with the actual values), and the discounted lines. Supports a what-if with proposed line discounts or payment terms, evaluated by the same rules and rolled back so nothing is saved.'
     )
     public static List<Result> explain(List<Request> requests) {
         List<Result> out = new List<Result>();
@@ -128,15 +128,15 @@ public with sharing class ExplainQuoteApprovalsAction {
 
         List<Map<String, Object>> lines = discountedLines(quoteId);
 
-        if (cur.ok && cur.reasons.isEmpty() && !steps.isEmpty() && cur.isTransmit) {
-            warnings.add('The approval preview lists approvers but the Transmit rules returned no reasons; check the approval process conditions.');
+        if (cur.ok && cur.reasons.isEmpty() && !steps.isEmpty() && cur.isRuleRouted) {
+            warnings.add('The approval preview lists approvers but the approval rules returned no reasons; check the approval process conditions.');
         }
         if (cur.ok && !cur.reasons.isEmpty() && steps.isEmpty() && preview != null && preview.success == true) {
-            warnings.add('The Transmit rules returned reasons but the approval preview lists no approvers; check the approval process and its approver groups.');
+            warnings.add('The approval rules returned reasons but the approval preview lists no approvers; check the approval process and its approver groups.');
         }
 
         r.success = true;
-        r.currentLevel = cur.isTransmit ? cur.transmitLevel : cur.discountLevel;
+        r.currentLevel = cur.isRuleRouted ? cur.ruleLevel : cur.discountLevel;
         r.currentLevelLabel = approverLabel(steps);
         r.approversJson = JSON.serialize(steps);
         r.driversJson = JSON.serialize(new Map<String, Object>{ 'reasons' => cur.reasons, 'discountedLines' => lines });
@@ -168,14 +168,14 @@ public with sharing class ExplainQuoteApprovalsAction {
             }
             Flow.Interview fi = Flow.Interview.createInterview(DATA_FLOW, new Map<String, Object>{ 'QuoteId' => String.valueOf(quoteId) });
             fi.start();
-            ev.isTransmit = toBool(fi.getVariableValue('IsTransmit'));
-            ev.transmitLevel = toInt(fi.getVariableValue('TransmitApprovalLevel'));
+            ev.isRuleRouted = toBool(fi.getVariableValue('IsRuleRouted'));
+            ev.ruleLevel = toInt(fi.getVariableValue('RuleApprovalLevel'));
             ev.discountLevel = toInt(fi.getVariableValue('DiscountApprovalLevel'));
             ev.dealDesk = toBool(fi.getVariableValue('DealDeskRequired'));
             ev.paymentTerms = (String) fi.getVariableValue('PaymentTerms');
             Object annual = fi.getVariableValue('AnnualSubscription');
             ev.annualSubscription = annual == null ? null : (Decimal) annual;
-            ev.reasons = splitReasons((String) fi.getVariableValue('TransmitReasons'));
+            ev.reasons = splitReasons((String) fi.getVariableValue('RuleReasons'));
             ev.ok = true;
         } catch (Exception e) {
             ev.ok = false;
@@ -218,7 +218,7 @@ public with sharing class ExplainQuoteApprovalsAction {
         added.removeAll(now);
         Set<String> removed = new Set<String>(now);
         removed.removeAll(after);
-        m.put('predictedLevel', wi.isTransmit ? wi.transmitLevel : wi.discountLevel);
+        m.put('predictedLevel', wi.isRuleRouted ? wi.ruleLevel : wi.discountLevel);
         m.put('predictedReasons', wi.reasons);
         m.put('predictedApprovers', new List<String>(after));
         m.put('approversAdded', new List<String>(added));
@@ -231,7 +231,7 @@ public with sharing class ExplainQuoteApprovalsAction {
     private static Set<String> approverRoles(Evaluation ev) {
         Set<String> roles = new Set<String>();
         for (Map<String, Object> rsn : ev.reasons) roles.add((String) rsn.get('approver'));
-        if (!ev.isTransmit && ev.discountLevel > 0) roles.add('Discount approval level ' + ev.discountLevel);
+        if (!ev.isRuleRouted && ev.discountLevel > 0) roles.add('Discount approval level ' + ev.discountLevel);
         return roles;
     }
 
@@ -298,7 +298,7 @@ public with sharing class ExplainQuoteApprovalsAction {
         if (cur.ok && !cur.reasons.isEmpty()) {
             s += '\n**Why:**\n';
             for (Map<String, Object> rsn : cur.reasons) s += '- ' + rsn.get('approver') + ': ' + rsn.get('reason') + '\n';
-        } else if (cur.ok && !cur.isTransmit && !steps.isEmpty()) {
+        } else if (cur.ok && !cur.isRuleRouted && !steps.isEmpty()) {
             s += '\n**Why:** discount approval level ' + cur.discountLevel +
                 (String.isNotBlank(cur.paymentTerms) ? '; payment terms ' + cur.paymentTerms : '') + '. See the discounted lines below.\n';
         }

@@ -1,5 +1,5 @@
 {
-  "_note": "Worked example from the Axonius demo org (Nov 2026). Rows are keyed by the partner Account Id (18 characters, exactly as stored in Quote.PartnerAccountId). Replace names and Ids for a new org.",
+  "_note": "Worked example from the customer demo org (Nov 2026). Rows are keyed by the partner Account Id (18 characters, exactly as stored in Quote.PartnerAccountId). Replace names and Ids for a new org.",
   "matrix": {
     "label": "Partner Price Adjustment Matrix",
     "uniqueName": "Partner_Price_Adjustment_Matrix",
@@ -13,7 +13,7 @@
     ]
   },
   "rows": [
-    { "partner": "Summit Ridge Security Partners", "accountId": "<ACCOUNT_ID>", "AdjustmentType": "Percent", "AdjustmentValue": 30, "originalPartner": "Robot Resellers (pre-release org)" },
+    { "partner": "Summit Ridge Security Partners", "accountId": "001Wt00001bDnehIAC", "AdjustmentType": "Percent", "AdjustmentValue": 30, "originalPartner": "Robot Resellers (pre-release org)" },
     { "partner": "Foster Partners", "accountId": "001Wt00001pCsmuIAC", "AdjustmentType": "Percent", "AdjustmentValue": 35, "originalPartner": "Cloud Distributors (pre-release org)" }
   ],
   "rowRecordShape": {

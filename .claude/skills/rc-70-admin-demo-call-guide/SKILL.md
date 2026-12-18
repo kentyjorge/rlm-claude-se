@@ -16,12 +16,12 @@ It also answers deep-dive questions such as "how does our custom UI call pricing
 
 The work is read-only research followed by document generation. **The org is not changed.**
 
-**Worked example:** a 15-page guide for the original customer build. Its PDF and full spec are customer-specific and kept in git-ignored `private/rc-70-admin-demo-call-guide/` (`demo-guide-spec.example.json`). Without them, start from the structure in section "Spec" below and your own research.
+**Worked example:** `demo-guide-spec.example.json` is a short fictional example (Acme Corp on the QuantumBit demo org) showing every block type.
 
 ## Prerequisites
 
 ### Required connections
-- A Salesforce org connection  for the customer's Revenue Cloud org. Read access to metadata and data is enough. In commands below it is `$ORG`.
+- A Salesforce org connection for the customer's Revenue Cloud org. Read access to metadata and data is enough. In commands below it is `$ORG`.
 
 ### Other requirements
 - `python3` with `python-docx`, `pypdf`; LibreOffice (`soffice`), `pdftoppm` (poppler). Check with:
@@ -32,9 +32,9 @@ The work is read-only research followed by document generation. **The org is not
 - Use the **docx** skill for Word conventions if needed, and the `sf-metadata` skill for retrieve patterns.
 
 ### Placeholders
-| Placeholder | Meaning | Customer example |
+| Placeholder | Meaning | Example |
 |---|---|---|
-| `{{CUSTOMER}}` | Customer name | Customer |
+| `{{CUSTOMER}}` | Customer name | Acme Corp |
 | `{{TOPICS}}` | Ordered topic list from the user | catalogs, categories, product setup, bundle structure, pricing, price schedules, pricing procedure, asset creation, amendment flow, asset update |
 | `{{CUSTOM_QUESTIONS}}` | The user's deep-dive questions | custom UI pricing; amendments/renewals + custom grouping; property/group objects; Browse Catalog flow |
 | `{{CATALOG_ID}}` | Customer catalog Id | 0ZSgK000000IR1lWAG |
@@ -108,7 +108,7 @@ Write the plan (planner tool) with:
 If the workspace's plan file is shared with other agents, back it up before writing your plan and restore it afterwards. End the turn and wait for **Begin Build**.
 
 ### Step 6: Build the spec and generate the document
-1. Start from `private/rc-70-admin-demo-call-guide/demo-guide-spec.example.json` if present, otherwise an empty spec with the same keys (`customer`, `title`, `subtitle`, `meta`, `intro`, `footer`, `custom_label`, `topics`), and copy it to `{{WORK_DIR}}/spec.json` and replace its content with your research. Keep the structure:
+1. Copy `demo-guide-spec.example.json` (in this skill folder) to `{{WORK_DIR}}/spec.json` and replace its content with your research. Keep the structure:
    - top level: `title`, `subtitle`, `meta`, `intro`, `footer`, `custom_label`, `blocks`.
    - block types: `heading`, `para`, `label`, `bullets`, `steps` (numbered; restarts at 1), `table` (optional `widths` in inches, total ≤ 6.9), `callout` (`style` info / note / custom), `topic` (`num`, `title`, `minutes`, `talk[]`, `click[]`, `tech{headers, rows}`, `custom[]`), `pagebreak`.
    - inline markup: `**bold**`, `` `code` ``. Put API names in backticks.

@@ -9,6 +9,8 @@ end to end on a Salesforce org. Targets API 68.0 (Winter '27).
 2. Put the org alias in `.claude/settings.local.json` (git-ignored): `{"env":{"ORG":"<alias>"}}`, then restart the session.
 3. Run `/demo-build`. The orchestrator (`rc-00-demo-orchestrator`) shows a recipe menu, takes intake, then dispatches the specialist subagents in waves. Each recipe is also a standalone skill (`rc-NN-*`).
 
+The library is periodically synced from the mesh source; the repeatable procedure and last reviewed revision are in `docs/sync-from-mesh-mesh-rev.md` and `docs/sync-state.json`.
+
 ## Layout
 
 - `.claude/skills/rc-NN-*/`: one skill per recipe (`SKILL.md`, optional `reference.md`, metadata, Apex, flows, scripts).

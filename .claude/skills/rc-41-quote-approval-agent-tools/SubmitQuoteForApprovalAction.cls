@@ -1,5 +1,5 @@
 /**
- * Invocable action for the Revenue Quote Management agent (org: maintwo).
+ * Invocable action for the Revenue Quote Management agent.
  * Submits a Quote into the active approval orchestration RLM_Quote_Smart_Approval.
  * Idempotent: if an approval is already in progress it reports that instead of
  * launching a duplicate.

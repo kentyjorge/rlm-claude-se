@@ -93,7 +93,7 @@ sf org assign permset --name RLM_Lifecycle_Field_Access --target-org "$ORG"   # 
 All five flows deploy as **Active**. Field-level security ships as the permission set **`RLM_Lifecycle_Field_Access`** (Read/Edit on `Contract.Renewal_Opportunity__c` and `Quote.RLM_EndDate__c`). Assign it to every demo user; deploys don't grant field access on their own.
 
 ### Step 4: Add the "Renewal Quote" action to the Opportunity page
-Flow-type quick actions cannot be added to layouts or the Highlights Panel through metadata. Use `browser automation (Claude in Chrome or the Playwright MCP)` and do one of the following:
+Flow-type quick actions **can** be added by metadata when the Opportunity record page uses Dynamic Actions: retrieve the FlexiPage fresh, add the action to the Highlights Panel `actionNames` list and redeploy (RC-60 and RC-62 do this; see the snippet below). Confirm with the user (AskUserQuestion) before deploying over the existing page. Otherwise, with `browser automation (Claude in Chrome or the Playwright MCP)`:
 - **Lightning App Builder:** open the Opportunity record page, select the Highlights Panel, and add the action `Renewal Quote` under Dynamic Actions (upgrade the panel to Dynamic Actions first if needed). Save and activate. Confirm with the user (AskUserQuestion) before saving over an existing page.
 - **Page layout:** Setup → Object Manager → Opportunity → Page Layouts → Mobile & Lightning Actions → drag `Renewal Quote` into the actions section.
 
@@ -114,10 +114,10 @@ Renewal fails with *"All assets in a request must have values for RenewalTermUni
 ```bash
 sf data query --target-org "$ORG" -q "SELECT Id, Name, AccountId, RenewalTerm, RenewalTermUnit FROM Asset WHERE HasLifecycleManagement = true AND (RenewalTerm = null OR RenewalTermUnit = null)"
 ```
-Back up the result, then set the term (e.g. 12 / Months) on the demo contract's assets:
+Back up the result, then set the term on the demo contract's assets. Use one pricing term of the selling model, e.g. **1 / Annual** for Term Annual (renewal counts terms of the selling model, see RC-K9 and RC-62):
 ```apex
 List<Asset> fix = [SELECT Id FROM Asset WHERE HasLifecycleManagement = true AND AccountId = '{{DEMO_ACCOUNT_ID}}' AND (RenewalTerm = null OR RenewalTermUnit = null)];
-for (Asset a : fix) { a.RenewalTerm = 12; a.RenewalTermUnit = 'Months'; }
+for (Asset a : fix) { a.RenewalTerm = 1; a.RenewalTermUnit = 'Annual'; }
 update fix;
 ```
 Run it with `sf apex run --file fix-renewal-term.apex --target-org "$ORG"`. Tell the user that new assets will keep arriving blank until the renewal term is set at the source (product / selling model / order line defaults).

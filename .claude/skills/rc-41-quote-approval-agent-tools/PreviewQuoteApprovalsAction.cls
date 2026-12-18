@@ -1,5 +1,5 @@
 /**
- * Invocable action for the Revenue Quote Management agent (org: maintwo).
+ * Invocable action for the Revenue Quote Management agent.
  * PRIORITY action: for a given Quote, tells the user which approvals will be
  * triggered and who the approvers are — based on the active approval
  * orchestration RLM_Quote_Smart_Approval — without submitting or changing anything.

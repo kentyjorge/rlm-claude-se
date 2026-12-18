@@ -1,6 +1,6 @@
 # Decision Tables and Lookup Tables
 
-Revenue Cloud v68.0 (Winter '27 / Release 264).
+Reference for MeshMesh. Revenue Cloud v68.0 (Winter '27 / Release 264).
 
 ## What a decision table is
 
@@ -69,6 +69,8 @@ author or deploy, then activate, then (to edit) deactivate, edit, activate, then
 - Identify a table by DeveloperName (API name) or SetupName. Never by MasterLabel, which is the constant text "Decision Tables".
 - An invalid or inactive table name faults the calling flow. A record-triggered after-save flow that faults rolls back the save, so add fault handling.
 
+- **Refresh returns early (Release 264, upstream-verified).** Queued refreshes finish minutes later, and pricing during that window can get empty lookups with no error. Poll `DecisionTable.RefreshStatus` with the later of `LastSyncDate` and `LastIncrementalSyncDate` until it's after the refresh start, `Completed`, and stable over two polls. Allow about 10 minutes; 3–4 is typical. Rating, qualification and tax tables have no runtime refresh. Source: Revenue Cloud Base Foundations (Apache 2.0), reviewed 05fd64ac.
+
 ## When to refresh (the timing rule)
 
 Refresh when the table's source criteria become true, not when the source row is created.
@@ -108,7 +110,7 @@ Having an Active table is not enough. If the mapping is missing the step fails w
 - Not passing CurrencyIsoCode into lookup steps in multicurrency orgs.
 
 ## Sources
-.cursor/skills/decision-tables/ (SKILL.md, authoring-and-data-model.md, lifecycle-and-refresh.md), .cursor/skills/pricing-wiring/SKILL.md,
+
 unpackaged/pre/5_decisiontables/.
 
 ## Not verified here

@@ -23,6 +23,17 @@ You never build components that belong to a running specialist (A1–A5).
   - In standard mode (`$.demo.type = standard`), also apply the entry's `standardMode` rule.
   - What the target org shows beats the docs.
 
+## Skills (Tier 1)
+The `rc-NN-*` skills are the recipes; the registry also lists coding-agent skills S1-S20 (`skills` per entry, `skillsCatalog`). Use S1-S7 when the user has them installed, and fall back to the recipe steps otherwise. The recipes stay the source of truth.
+
+- **S1 `rc-place-sales-transaction`**: create, change or delete quote/order lines through Place Sales Transaction (never direct DML).
+- **S2 `rc-pricing-procedure-versions`**: add steps to, activate, deactivate or roll back a pricing procedure version.
+- **S3 `rc-pricing-sync-and-index`**: after any catalog or price change, sync pricing, check decision-table freshness, rebuild the index.
+- **S4 `sf-safe-metadata-patch`**: add an action, component, tab or field to a shared page, app, layout or permission set (retrieve fresh, back up, patch only the listed items, deploy at API `$API_VERSION`).
+- **S5 `sf-recipe-deploy`**: lay a recipe's files into an SFDX project, pre-check collisions, deploy in order with specified tests.
+- **S6 `rc-lifecycle-transactions`**: quote, contract, order, activate, assets, then amend, renew, cancel.
+- **S7 `rc-docgen-deploy-test`**: deploy, activate, version-swap and test a document template and its data mappers.
+
 ## Shared paths
 | What | Path |
 |---|---|
@@ -34,11 +45,16 @@ You never build components that belong to a running specialist (A1–A5).
 1. **The contract is always created and Activated before the order.**
 2. **The auth provider is always `RevCloud`.** Only RC-10 creates callout credentials.
 3. Lines are written only through PST, the standard `Quote.EndDate` is never written, and each shared component and field has one owner.
+4. v2.9 additions (registry `hardRules`): no reprice after activation for renewal or cancellation quotes; wait for decision-table refresh completion before pricing; cycle constraint-model versions through the constraint-version resource; a step is done only when its org read-back passes; AI tools and playbook rows change together (RC-K29, registry `tools` pairing check in `scripts/lint_skills.py`).
+5. Use AskUserQuestion at conflicts and before anything destructive (deletes, deactivations, destructive deploys, overwriting existing flows). Subagents can't ask: they raise `NEEDS:`.
+
+## Intake mapping (v2.9)
+Before Wave 1, copy `intake-mapping.template.md` to `.demo/intake-mapping.md` and fill it in: source inventory, concept map, golden tests (one per pricing, configuration or approval rule, expected result written first), acceptance chain and prediction ledger. Every Standard rule in the demo spec needs at least one golden test. A recipe step is done only when its **Org read-back** passes; record the result in the ledger.
 
 ## Wave 0
 1. **Org.** Use `$ORG` (from settings). If unset, ask which org to use.
    - Read the registry's `runNotes` references (field reports from earlier runs) and apply their rules. Partner-pricing items in them are on hold.
-   - **Org check:** run `python3 -I ${CLAUDE_SKILL_DIR}/org_truth.py --org "$ORG" --out .demo/org-truth.json`. It only reads the org. You copy the result into `spec.orgTruth` at intake.
+   - **Org check:** run `python3 -I ${CLAUDE_SKILL_DIR}/org_truth.py --org "$ORG" --out .demo/org-truth.json`. It only reads the org (it does not yet read `orgTruth.rampMultiSchedule` = `Settings:RevenueManagement enableGroupRampMultiSchedulePref` or `orgTruth.activePricingProcedure` = DeveloperName + active version from Revenue Settings: fill them by a read-only query or retrieve before RC-31 / RC-22). You copy the result into `spec.orgTruth` at intake.
 2. **Recipe menu.** Run `menu.md` steps 1–6 exactly:
    - presence check, then preset, then group tweaks;
    - resolve dependencies, then summary and confirmation, then persist.

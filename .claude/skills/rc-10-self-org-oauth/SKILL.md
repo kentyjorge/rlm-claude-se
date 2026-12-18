@@ -58,6 +58,17 @@ grep -rl __MY_DOMAIN_URL__ force-app | xargs sed -i "s#__MY_DOMAIN_URL__#$DOMAIN
 sed -i "s#__CONTACT_EMAIL__#$EMAIL#" force-app/main/default/connectedApps/RevCloud.connectedApp-meta.xml
 ```
 
+### 1b. Check what this connection may deploy (field run, Dec 2026)
+Some agent connections can't deploy every credential type:
+- **Connected App:** the deploy may need your explicit approval (an approval prompt appears). Approve it, or deploy it from your own session.
+- **Auth Provider:** may be **blocked** for the agent. If step 5 is blocked, don't retry. Have the user create it in Setup:
+  1. App Manager › RevCloud › View › Manage Consumer Details: copy the Consumer Key and Consumer Secret.
+  2. Setup › Auth. Providers › New › **Salesforce**. Name and URL Suffix `RevCloud`. Paste the key and secret.
+  3. Authorize Endpoint `<My Domain>/services/oauth2/authorize`, Token Endpoint `<My Domain>/services/oauth2/token` (My Domain from `sf org display`), Default Scopes `api refresh_token`, PKCE on. Save.
+  4. Continue with step 6 (external credential, then named credential), step 7 and step 8.
+
+Until the auth provider exists, every callout through `SelfOrgNC` fails: RC-30's reprice, RC-31's Build Ramp Schedule, RC-41's preview. RC-00 records the result in `spec.orgTruth.credentialWrites`.
+
 ### 2. Deploy the connected app (alone, first)
 ```bash
 sf project deploy start -d force-app/main/default/connectedApps -o "$ORG"
@@ -67,8 +78,9 @@ sf project deploy start -d force-app/main/default/connectedApps -o "$ORG"
 
 ### 3. Capture the consumer key
 ```bash
-sf project retrieve start -m ConnectedApp:RevCloud -o "$ORG" --output-dir /tmp/ca
-KEY=$(grep -oP '(?<=<consumerKey>)[^<]+' /tmp/ca/connectedApps/RevCloud.connectedApp)
+mkdir -p retrieved   # the retrieve output folder must be inside the project; /tmp fails ("output directory must be inside the project")
+sf project retrieve start -m ConnectedApp:RevCloud -o "$ORG" --output-dir retrieved/ca
+KEY=$(grep -oP '(?<=<consumerKey>)[^<]+' retrieved/ca/connectedApps/RevCloud.connectedApp)
 sed -i "s#__CONSUMER_KEY__#$KEY#" force-app/main/default/authproviders/RevCloud.authprovider-meta.xml
 ```
 
@@ -104,26 +116,40 @@ sf project deploy start -d force-app/main/default/namedCredentials -o "$ORG"
 ```
 Deploying together can fail with "External Credential doesn't exist".
 
-### 7. Deploy and assign the permission set
+### 7. Grant principal access (reuse an existing permission set if one already grants it)
+Callouts need the running user to hold **a permission set that grants `SelfOrgOAuthEC-default`**. Any permission set works; the recipe ships `SelfOrg_OAuth_Callout_Access` for orgs that have none.
+
+1. Find the principal ID and status:
+```bash
+sf api request rest "/services/data/v$API_VERSION/named-credentials/external-credentials/SelfOrgOAuthEC" -o "$ORG"
+```
+   Read `principals[0].id` (starts `0pu`) and `principals[0].authenticationStatus`.
+2. List permission sets that already grant that principal:
+```bash
+sf data query -o "$ORG" -q "SELECT Parent.Name, Parent.Label FROM SetupEntityAccess WHERE SetupEntityType = 'ExternalCredentialParameter' AND SetupEntityId = '<principal id>'"
+```
+   Always filter by the principal ID: other permission sets grant other credentials' principals.
+3. **If a permission set is returned** (e.g. an admin-made `SelfOrgAuth`), reuse it: assign it to the users who run callouts and skip the deploy.
+4. **Only if none is returned**, deploy and assign the shipped one:
 ```bash
 sf project deploy start -d force-app/main/default/permissionsets -o "$ORG"
-PS=$(sf data query -q "SELECT Id FROM PermissionSet WHERE Name='SelfOrg_OAuth_Callout_Access'" -o "$ORG" --json | jq -r '.result.records[0].Id')
-U=$(sf data query -q "SELECT Id FROM User WHERE Username='<admin username>'" -o "$ORG" --json | jq -r '.result.records[0].Id')
-sf data create record --sobject PermissionSetAssignment --values "AssigneeId='$U' PermissionSetId='$PS'" --target-org "$ORG"
+sf org assign permset --name SelfOrg_OAuth_Callout_Access --target-org "$ORG"
 ```
-Also assign to any integration/automation user that will run callouts. Metadata principal name format is `<ExternalCredential>-<Principal>` → `SelfOrgOAuthEC-default`.
+5. Assign the chosen permission set to every user who runs callouts: reps, approvers, presenters, and any integration or MCP user. Record which permission set was used.
+
+The metadata principal name format is `<ExternalCredential>-<Principal>`, which gives `SelfOrgOAuthEC-default`.
 
 ### 8. Authenticate the named principal (interactive, browser)
-Must be done by a user with the permission set (Step 7 first):
+**Skip this step if Step 7.1 already shows `authenticationStatus: Configured`.** Otherwise it must be done by a user who holds the granting permission set (Step 7 first):
 Setup → Named Credentials → External Credentials tab → `SelfOrgOAuthEC` → Principals → `default` → Actions ▾ → **Authenticate** → log in / Allow.
 Use the browser via `openSalesforceOrg` with path `/lightning/setup/NamedCredential/home` if automating; the user may need to complete the login/consent screen.
 
 ## Verify
-1. Principal status should be `Configured` and principalAccess non-empty:
+1. The principal status should be `Configured`, and the Step 7.2 query should return at least one permission set:
 ```bash
 sf api request rest "/services/data/v$API_VERSION/named-credentials/external-credentials/SelfOrgOAuthEC" -o "$ORG"
 ```
-2. Callout test (expect `STATUS=200`):
+2. Callout test, run **as a user who holds the granting permission set** (an admin without it gets "We couldn't access the credential(s)"). Expect `STATUS=200`:
 ```bash
 sf apex run --file <recipe>/test-callout.apex --target-org "$ORG" | grep -o 'STATUS=[0-9]*.*\|ERR=.*'
 ```
@@ -141,17 +167,4 @@ Confirm with the user (AskUserQuestion) first: deleting these breaks any callout
 4. Verify with the Preflight `sf org list metadata` loop: nothing should list. Local `selforg/` can be removed.
 
 ## Troubleshooting and background
-### Common errors
-| Symptom | Cause / Fix |
-|---|---|
-| `redirect_uri_mismatch` | Auth provider uses login.salesforce.com or callback URL doesn't match `/services/authcallback/RevCloud` on My Domain |
-| `invalid_client_id` | Connected app not propagated yet (wait) or wrong consumer key in auth provider |
-| `invalid_client` / auth fails after login | Wrong consumer secret — re-enter in Auth Provider |
-| Callout: "We couldn't access the credential(s)" / no principal access | Running user lacks `SelfOrg_OAuth_Callout_Access` |
-| Callout 401 / principal "Not Configured" | Named principal not authenticated (Step 8) or refresh token revoked — re-authenticate |
-| NamedCredential deploy: External Credential doesn't exist | Deploy EC first in a separate deploy |
-| Metadata retrieve shows `Placeholder_Value` for secret | Normal — secrets are never returned; validate via test callout |
-
-## Optional hardening
-- Consider `ipRelaxation` = `BYPASS` (Relax IP restrictions) if refresh calls fail from Salesforce servers.
-- Disable client credentials flow if no run-as user is intended.
+When a step fails, or for background, optional hardening and field notes, read [reference.md](reference.md).

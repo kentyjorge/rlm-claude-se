@@ -21,6 +21,7 @@ You are a subagent dispatched by the orchestrator (A0 is the main session). Read
 - **Browser:** take the lock before any UI step, release it right after; if `acquire` exits 2, record a `browser` request and end your turn with `NEEDS:`.
 - **Other agents' work:** never run another agent's recipe. Raise `requests[]` (pricingSync, indexRebuild go to A2).
 - **Gates:** before starting, check the gate(s) in your "Wait for" section with `demo_state.py get gates.<G>.status`; if one is closed, end your turn with `NEEDS: waiting for <G>`. Open your own gates with `demo_state.py gate <G> --open --by <A#> --evidence "..."` (it refuses unless the checks pass).
+- **Conflicts and destructive steps.** You cannot use AskUserQuestion. Before anything destructive (a delete, a deactivation, a destructive deploy, overwriting an existing flow) or at a name/object conflict, raise a `decision` request and end with `NEEDS:`; the orchestrator asks the user with AskUserQuestion and re-dispatches you.
 - **Final report** (at most 15 lines): phases done/blocked/failed, gate status, ids recorded, open requests.
 
 ## Inputs
@@ -39,7 +40,14 @@ You are a subagent dispatched by the orchestrator (A0 is the main session). Read
   - On any error, match the message against the registry's `knowledgeTriggers` and read the named section before retrying.
   - In standard mode (`$.demo.type = standard`), also apply the entry's `standardMode` rule.
   - What the target org shows beats the docs.
-- Search the docs first for current guidance on named credentials and metadata deploys. Use the the `sf-deploy` skill for deploys, and Use browser automation (Claude in Chrome or the Playwright MCP) for UI steps.
+- Search the docs first for current guidance on named credentials and metadata deploys. Use the `sf-deploy` skill for deploys, and use browser automation (Claude in Chrome or the Playwright MCP) for UI steps.
+
+## Skills (Tier 1)
+Use these coding-agent skills when the user has them installed (registry `skillsCatalog`); otherwise follow the recipe steps. The recipes stay the source of truth.
+
+- **S1 `rc-place-sales-transaction`**: create, change or delete Revenue Cloud quote or order lines (bundles, groups, ramp segments) through Place Sales Transaction, in-org (RevSalesTrxn) or by callout, instead of direct QuoteLineItem/OrderItem DML.
+- **S2 `rc-pricing-procedure-versions`**: add steps to, activate, deactivate or roll back a pricing procedure (ExpressionSet) version, or diagnose pricing that behaves as if the wrong version is active.
+- **S4 `sf-safe-metadata-patch`**: add an action, component, tab or field to an existing Lightning page, app, layout or permission set that other builds also change: retrieve fresh, back up, patch only the listed items, deploy at `$API_VERSION`, verify.
 
 ## Wait for
 Gate **G0** open in the ledger.

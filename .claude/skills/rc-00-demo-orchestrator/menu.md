@@ -61,6 +61,9 @@ Mark each option label `(selected)` when the preset pre-ticked it, and mark miss
 - RC-32/33/34 standalone (custom product list + line actions for another host editor);
 - RC-51 Merged Quote Lines (+ Customer Quote);
 - RC-70 Admin Demo Call Guide (optional, read-only, Wave 4);
+- RC-36 AI Quoting Tools for MCP Clients (ramp, rebuild, deal evaluation + AI-client/Slack playbooks; needs RC-10 + RC-31, pairs with RC-41);
+- RC-67 Transaction & Renewal History (A4 seed after RC-60: activated orders and assets in four renewal windows), then optionally RC-84 Billing Run (needs Revenue Cloud Billing) and RC-24 Usage Rating Run (needs RC-21). RC-67 always runs before RC-84 and RC-24;
+- drafts, only on request and marked unvalidated: RC-23 Bundles & Configuration Rules (closes G-03 once validated), RC-42 Approval Orchestration (closes G-07 once validated);
 - single parts of a combined option: "drop RC-43", "drop RC-52", "drop RC-64".
 - for amend by groups instead of the default: "add RC-64" (adds RC-63, removes RC-64.1).
 

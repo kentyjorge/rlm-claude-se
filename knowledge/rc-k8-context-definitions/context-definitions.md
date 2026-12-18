@@ -1,6 +1,6 @@
 # RC-K8 Knowledge · Context Definitions
 
-**Used by:** demo-a1 (RC-11 PST), demo-a2 (pricing, partner pricing RC-22, sync), demo-a3 (RC-31 ramp, RC-50/51 DocGen), demo-a4 (contracts, assets).
+**Used by:** A1 (RC-11 PST), A2 (pricing, partner pricing RC-22, sync), A3 (RC-31 ramp, RC-50/51 DocGen), A4 (contracts, assets).
 **Read when:** a recipe adds a field the pricing engine, configurator or DocGen must see; when a quote save fails with "Invalid tag attribute name key"; when a context deploy or activate fails.
 **Revenue Cloud line:** RLM v68.0 (Winter '27 / Release 264).
 
@@ -52,6 +52,8 @@ The default-mapping flag isn't in retrieved metadata (it isn't packageable) [doc
    - Title ≤ 30 characters, API version ≥ 63, transposable parents.
    - Activation and the default mapping are set afterwards.
 10. After a release, upgrade with **Sync**. **Override deletes custom artifacts.**
+
+- **Line editor columns need context mappings (Release 264, upstream-verified).** A custom field shown in the sales transaction line editor must be mapped in the sales transaction context definition, or editor edits to it aren't saved. Extend the standard definition: an extended definition keeps the base's mandatory mappings and upgrades on Sync, and a cloned one doesn't. `IsActive` lives on the definition **version**, not the definition. Source: Revenue Cloud Base Foundations (Apache 2.0), reviewed 05fd64ac.
 
 ## 4. Recipe patterns
 

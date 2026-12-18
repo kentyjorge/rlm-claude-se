@@ -8,18 +8,18 @@ description: "Use when building a Revenue Cloud (RLM) product catalog from a spe
 ## Overview
 Builds a self-contained, browsable, priced and configurable product catalog in a Revenue Cloud Advanced (RCA) org, kept separate from any existing catalogs. It creates picklist attributes, product classifications, products, selling-model options, Standard Price Book entries, a catalog with a category tree, product-level attributes, and attribute-based ("level") price adjustments. It then refreshes the product discovery index and the pricing data so products show up in Browse Catalogs with prices, and reps can change a level on a quote line and see the price update.
 
-Use it for customer demo builds or project catalog loads. Input is a catalog spec (see `catalog-spec.example.json`, the Transmit Security "Mosaic" catalog used as the worked example). Bundles, configuration rules, derived pricing and volume tiers are out of scope; they are covered in a separate recipe.
+Use it for customer demo builds or project catalog loads. Input is a catalog spec (see `catalog-spec.example.json`, a neutral 3-product skeleton that shows the schema). Bundles, configuration rules, derived pricing and volume tiers are out of scope; they are covered in a separate recipe.
 
 All scripts are idempotent (keyed by Code / ProductCode / rule Name), so re-running is safe.
 
 ## Prerequisites
 
 ### Required Connections
-- Salesforce org connection  with System Administrator access, on an org with **Revenue Cloud Advanced**: Product Catalog Management, Salesforce Pricing and Product Discovery enabled. Target org alias is in `$ORG` (see CLAUDE.md, Conventions).
+- Salesforce org connection with System Administrator access, on an org with **Revenue Cloud Advanced**: Product Catalog Management, Salesforce Pricing and Product Discovery enabled. Target org alias is in `$ORG` (see CLAUDE.md, Conventions).
 
 ### Other Requirements
 - Browser access to the org (needed once for the index rebuild). Use browser automation (Claude in Chrome or the Playwright MCP) for UI steps.
-- A filled-in catalog spec (copy `catalog-spec.example.json`). Pick a unique product code prefix (e.g. `MSC-`) and a unique record-code prefix (e.g. `TX_`). These make rollback and idempotency possible.
+- A filled-in catalog spec (copy `catalog-spec.example.json`). Pick a unique product code prefix (e.g. `DEMO-`) and a unique record-code prefix (e.g. `DM_`). These make rollback and idempotency possible.
 - A scratch folder to run anonymous Apex from, e.g. `{{WORKDIR}}/build/`.
 
 ## Preflight (Step 0, read-only on the org)
@@ -145,8 +145,8 @@ Translate `products` and `catalog` from the spec. In `spec`, column 6 is the Ter
 // ===== SPEC =====
 Id PSM_TERM = '{{PSM_TERM_ID}}'; Id PSM_ONE = '{{PSM_ONE_ID}}'; Id PRORATION = '{{PRORATION_ID}}';
 Id TAX = '{{TAX_POLICY_ID}}'; Id BILL_ADV = '{{BILL_ADVANCE_ID}}'; Id BILL_ARR = '{{BILL_ARREARS_ID}}';
-String PREFIX = '{{PREFIX}}';                      // e.g. 'MSC'
-String CLASS_NAME_LIKE = '{{CLASS_NAME_PREFIX}} %'; // e.g. 'Transmit %'
+String PREFIX = '{{PREFIX}}';                      // e.g. 'DEMO'
+String CLASS_NAME_LIKE = '{{CLASS_NAME_PREFIX}} %'; // e.g. 'Demo %'
 String CATALOG_NAME = '{{CATALOG_NAME}}', CATALOG_CODE = '{{CATALOG_CODE}}', CATALOG_DESC = '{{CATALOG_DESCRIPTION}}';
 // code, name, family, classification, category name, description, termPrice, oneTimePrice
 List<Object[]> spec = new List<Object[]>{
@@ -339,7 +339,7 @@ System.debug('TXDONE rules=' + rules.size() + ' newRules=' + newRules.size() + '
 ```
 
 ### Step 7: Rebuild the product discovery index (browser)
-New products and categories do **not** appear in Browse Catalogs until the index is rebuilt. The index-deploy API was not usable, so use the UI:
+New products and categories do **not** appear in Browse Catalogs until the index is rebuilt. Try the index-deploy API first (`POST /connect/pcm/index/deploy` with `buildType` FULL and `activationType` IMMEDIATE, see RC-K11); check the result with `GET /connect/pcm/index/snapshots`. If the API rejects the request in your org, use the UI:
 
 1. Open the org at `/lightning/setup/ProductDiscoverySettings/home` (allow about 15 s to load; it's under Feature Settings → Product Catalog Management → Product Discovery).
 2. Under **Use Indexed Data for Product Listing and Search**, click **Create Full Index**. The Indexes page opens.
@@ -385,7 +385,7 @@ Then in the browser, open `/lightning/r/Quote/{{QUOTE_ID}}/view` → line row **
 ```bash
 sf data query -o "$ORG" --query "SELECT Product2.ProductCode, NetUnitPrice, (SELECT AttributeValue FROM QuoteLineItemAttributes) FROM QuoteLineItem WHERE QuoteId='{{QUOTE_ID}}'" --json
 ```
-Expected (Transmit example): TAM Mission Critical = 180,000; Agent High = 85,000; Support Basic = 9,000 and Premium = 27,000. Clicking the Net Unit Price shows the waterfall step "Calculate attribute-based prices…".
+Expected (skeleton example): DEMO-SUP-01 Basic = 5,000, Standard = 10,000, Premium = 15,000. Clicking the Net Unit Price shows the waterfall step "Calculate attribute-based prices…".
 
 4. **Clean up:** `sf data delete record -o "$ORG" -s Quote -i {{QUOTE_ID}}`.
 

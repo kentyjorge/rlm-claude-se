@@ -29,7 +29,7 @@ Moved out of SKILL.md to keep it short. Read on failure or for background.
 **Fix:** state both in the guide, with steps for the customer version. Add a before-the-call check: open a quote line's price waterfall to see which version priced it.
 
 ### Issue: A claim from research was wrong
-**Cause:** an inference, not a code check. In the Customer guide, the first draft said Clone Group used Place Sales Transaction; the code actually calls the REST Clone Sales Transaction API (`/connect/rev/sales-transaction/actions/clone`) through the named credential `SelfOrgNC`.
+**Cause:** an inference, not a code check. In an earlier guide, the first draft said Clone Group used Place Sales Transaction; the code actually calls the REST Clone Sales Transaction API (`/connect/rev/sales-transaction/actions/clone`) through the named credential `SelfOrgNC`.
 **Fix:** grep the controller for `HttpRequest`, `setEndpoint`, `callout:` and `PlaceSalesTransactionExecutor` before writing each row of the pricing table.
 
 ### Issue: Local source differs from the org

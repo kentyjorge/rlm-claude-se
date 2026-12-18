@@ -1,14 +1,16 @@
 ---
 name: rc-81-arr-sku-insights
-description: "Use when adding Revenue Insights and SKU dashboards (ARR, MRR, growth, pipeline) from asset state periods. Not for billing analytics."
+description: "Use when adding the ARR & SKU Insights tab and SKU dashboards (ARR, MRR, growth, pipeline) from asset state periods. Not for the ARR movement dashboards (RC-80) or billing analytics (RC-82)."
 ---
 
-# RC-81 Analytics · Revenue Insights & SKU Dashboards
+# RC-81 Analytics · ARR & SKU Insights
+
+> **RC-00:** optional Analytics module, owned by **A4**, Wave 3. **Renamed** from "RC-70 Revenue Insights & SKU Dashboards" so it can sit next to **RC-80** (whose main tab is also called Revenue Insights). The tab, app page, component, default title and permission-set labels now read **ARR & SKU Insights**. The dashboard folder is now `RI_SKU_Dashboards` (RC-80 owns `Revenue_Insights_Dashboards`), and the report folder is `Revenue_Insights_Reports`, label "ARR and SKU Insights Reports" (RC-80 uses `Revenue_Insights`; the labels look alike in the Reports tab). Either recipe can go first. API names stay `RI_*`. **Don't deploy `Revenue_Insights_Dashboards.dashboardFolder-meta.xml`** if you see it in this reference: it's the superseded folder file (RC-80 owns that folder); use `RI_SKU_Dashboards.dashboardFolder-meta.xml`. **History seeding (Step 6) runs only in a disposable org or on the click-path capture set**, never on live storyline accounts (it creates activated orders and contracts). QuantumBit: ARR excludes the family in `EXCLUDED_FAMILY` (`Services`); if the catalog also uses `Expert Services` or `Labor` for one-time work, change the check to a set.
 
 ## Overview
 Adds two recurring-revenue views to a Revenue Cloud (RLM) org, branded for any customer:
 
-1. **Revenue Insights:** a custom Lightning tab (LWC + Apex) built on asset state periods and asset actions. It shows:
+1. **ARR & SKU Insights:** a custom Lightning tab (LWC + Apex) built on asset state periods and asset actions. It shows:
    - headline ARR, MRR, year-over-year growth, net new ARR, active customers, and open and weighted pipeline;
    - a month-by-month ARR trend;
    - an **ARR bridge** (new business, new product, more seats, contraction, churn);
@@ -20,23 +22,23 @@ Adds two recurring-revenue views to a Revenue Cloud (RLM) org, branded for any c
 2. **SKU Visibility:** a standard report dashboard with 5 reports: SKU Pipeline, SKUs by Account, Expansion by SKU, Bundle Entitlements and What They Bought.
 3. **History seeding (optional):** a script that creates backdated customers (quote → order → assets → contract → amendment, downsell or cancellation), so a fresh demo org shows a 12-month trend.
 
-Built and run in the Keeper Security demo org (Nov–Dec 2026): $428K ARR, +121% YoY, 9 customers. The generic files in this recipe (prefix `RI_`) passed a full **check-only deploy** against that org on 2026-12-14.
+Built and run in a customer demo org (Nov–Dec 2026): $428K ARR, +121% YoY, 9 customers. The generic files in this recipe (prefix `RI_`) passed a full **check-only deploy** against that org on 2026-12-14.
 
 | Component | File(s) | Notes |
 |---|---|---|
 | Motion field | `RI_Motion__c.field-meta.xml` (AssetAction) | Text formula: New business / New product (mid-term) / More seats / Renewal / Fewer seats / Other. Shared by both dashboards |
 | Apex | `RI_RevenueInsightsController.cls` (+meta), `RI_RevenueInsightsControllerTest.cls` (+meta) | `getFilterOptions`, `getRevenue(productCode, family, months)`, `getPipeline(productCode, family)`; all cacheable |
 | LWC | `riRevenueInsights.{js,html,css,js-meta.xml}` | Charts are plain SVG (no chart library). App Builder properties for branding |
-| Page, tab, access | `RI_Revenue_Insights.flexipage-meta.xml`, `RI_Revenue_Insights.tab-meta.xml`, `RI_Revenue_Insights.permissionset-meta.xml` | App page, *Revenue Insights* tab, permission set (Apex class, tab, Motion field read) |
+| Page, tab, access | `RI_Revenue_Insights.flexipage-meta.xml`, `RI_Revenue_Insights.tab-meta.xml`, `RI_Revenue_Insights.permissionset-meta.xml` | App page, *ARR & SKU Insights* tab, permission set (Apex class, tab, Motion field read) |
 | Report type | `RI_Assets_with_Asset_Actions.reportType-meta.xml` | Asset (base) with an inner join to AssetActions |
-| Reports + dashboard | `RI_*.report-meta.xml` (5), `Revenue_Insights_Reports-meta.xml`, `RI_SKU_Visibility.dashboard-meta.xml`, `Revenue_Insights_Dashboards.dashboardFolder-meta.xml` | Pre-generated with an all-products filter. Regenerate with `gen_sku_dashboards.py` to change the prefix, folders, title, running user or SKU filter |
-| History seeding | `seed-history.py`, `seed-history.example.json` | Optional. The JSON drives everything; the Keeper customers are the example |
+| Reports + dashboard | `RI_*.report-meta.xml` (5), `Revenue_Insights_Reports-meta.xml`, `RI_SKU_Visibility.dashboard-meta.xml`, `RI_SKU_Dashboards.dashboardFolder-meta.xml` | Pre-generated with an all-products filter. Regenerate with `gen_sku_dashboards.py` to change the prefix, folders, title, running user or SKU filter |
+| History seeding | `seed-history.py`, `seed-history.example.json` | Optional. The JSON drives everything; the example customers are the example |
 | Project | `sfdx-project.json` | API 66.0 |
 
 ## Prerequisites
 
 ### Required Connections
-- Salesforce org  with System Administrator access and Revenue Cloud / Revenue Lifecycle Management: assets with lifecycle management, AssetStatePeriod and AssetAction.
+- Salesforce org with System Administrator access and Revenue Cloud / Revenue Lifecycle Management: assets with lifecycle management, AssetStatePeriod and AssetAction. Pass `"$ORG"` literally.
 
 ### Other Requirements
 - **Recurring revenue data:** assets with `AssetStatePeriod.Mrr` (they come from activated orders). With no history, the trend is flat. Run the optional seeding (Step 6) in a fresh org.
@@ -79,10 +81,11 @@ cp RI_Revenue_Insights.tab-meta.xml $D/tabs/
 cp RI_Revenue_Insights.permissionset-meta.xml $D/permissionsets/
 cp RI_Motion__c.field-meta.xml $D/objects/AssetAction/fields/
 cp RI_Assets_with_Asset_Actions.reportType-meta.xml $D/reportTypes/
+# never copy Revenue_Insights_Dashboards.dashboardFolder-meta.xml (superseded; RC-80 owns that folder)
 ```
-Then generate the reports and dashboard. Rename `gen_sku_dashboards.py` to `gen_sku_dashboards.py` and edit SETTINGS:
+Then generate the reports and dashboard. Edit the SETTINGS block of `gen_sku_dashboards.py`:
 - **`RUNNING_USER` is required:** the username of an active admin in the target org.
-- Optional: `SKU_CODE_PREFIX` (for example `KPR-`) to limit the reports to the demo catalog, plus the folder names, dashboard title and `BUNDLE_LABEL`.
+- Optional: `SKU_CODE_PREFIX` (for example `DEMO-`) to limit the reports to the demo catalog, plus the folder names, dashboard title and `BUNDLE_LABEL`.
 
 Run it from the project root:
 ```bash
@@ -114,17 +117,17 @@ To add the tab to the demo app (for example `RLM_Revenue_Cloud`):
 4. Back up the retrieved app before deploying. This overwrites an existing app definition, so confirm with the user via AskUserQuestion first.
 
 ### Step 5: Brand it (App Builder)
-In the browser, go to Setup → Lightning App Builder → **Revenue Insights** (app page) → select the component, set its properties, and save.
+In the browser, go to Setup → Lightning App Builder → **ARR & SKU Insights** (app page) → select the component, set its properties, and save.
 
-| Property | Meaning | Neutral default | Keeper example |
+| Property | Meaning | Neutral default | Example |
 |---|---|---|---|
-| Title | Header title | Revenue Insights | Keeper Revenue Insights |
+| Title | Header title | ARR & SKU Insights | Acme ARR & SKU Insights |
 | Eyebrow text | Small line above the title | Revenue Cloud · Recurring revenue | (default) |
 | Subtitle | Line under the title | ARR and MRR from asset state periods · … | (default) |
-| Logo static resource name | An image static resource; blank hides the logo | (blank) | `Keeper_Logo` |
+| Logo static resource name | An image static resource; blank hides the logo | (blank) | `Acme_Logo` |
 | Accent colour (hex) | Highlights, trend area, new-product bars, selection | #0176D3 | `#FEC62E` |
 | Dark colour (hex) | Header band, headline numbers, new-business bars | #032D60 | `#111111` |
-| Pipeline-by-product subtitle | Panel sub-heading | Products on open quotes and opportunities | Keeper SKUs on open quotes and opportunities |
+| Pipeline-by-product subtitle | Panel sub-heading | Products on open quotes and opportunities | Acme SKUs on open quotes and opportunities |
 
 To create the logo static resource: deploy a `StaticResource` (contentType `image/png`, cacheControl Public), or reuse the brand's existing one.
 
@@ -155,7 +158,7 @@ python3 seed-history.py seed-history.json all
    The tab's ARR should be about the sum × 12, after the downsell correction (see Troubleshooting).
 2. **Bridge:** new business + new product + more seats + contraction + churn = net new ARR (the test asserts this).
 3. **Browser:**
-   - Open the Revenue Insights tab. It shows the brand, the trend has points, and selecting a product in "Top growth products" filters every panel.
+   - Open the ARR & SKU Insights tab. It shows the brand, the trend has points, and selecting a product in "Top growth products" filters every panel.
    - The pipeline panels list open opportunities.
 4. **Reports:**
    ```bash

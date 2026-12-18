@@ -5,6 +5,8 @@ description: "Use when quote line groups must survive through assets, amendments
 
 # RLM Asset Groups: Keep Quote Line Groups Through Assets, Amendments and Renewals
 
+> **RC-00:** optional Lifecycle module, owned by **A4**, Wave 1. Deploy it **before the first storyline order is activated**: the capture flow runs when orders assetize, and contracts that already exist need the Step 5 backfill. Required by **RC-64** (Amend Contract by Groups). Ramp segment groups from RC-31 are skipped by design. Contracts come from RC-60 (activated, 1 / Annual renewal).
+
 ## Overview
 In Revenue Cloud (RLM), quote line groups are lost after the sale. When an amendment or renewal is created from assets, the platform puts every line on the new quote into a single group, or into no group at all. Customers who sell by groups (one group per set of locations or properties, per site, per phase, and so on) lose that structure.
 
@@ -142,7 +144,7 @@ System.debug('groups ' + r.groupsUpserted + ', assets stamped ' + r.assetsStampe
 For open amendment or renewal quotes that are already ungrouped, run `AssetGroupReplayService.replayEachSafely(new Set<Id>{ '<quoteId>' });`.
 
 ### Step 6 (optional): Related object linked to groups
-If the customer links a custom object to quote line groups, such as properties or sites, follow `optional-related-object-addon.md`. It contains the generic steps, a rename table and the full Customer implementation as an example.
+If the customer links a custom object to quote line groups, such as properties or sites, follow `optional-related-object-addon.md`. It contains the generic steps, a rename table and a full source implementation as an example.
 
 ## Verify
 1. **Key:** create a quote group and check the key is set:

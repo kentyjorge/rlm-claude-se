@@ -1,6 +1,6 @@
 # Order of Operations: Creating Products in Revenue Cloud
 
-Parents must exist before children. Order below is the load order of
+Reference for MeshMesh. Parents must exist before children. Order below is the load order of
 the repo's `qb-pcm` SFDMU plan (`datasets/sfdmu/qb/en-US/qb-pcm/export.json`), followed by pricing.
 
 ## Sequence
@@ -64,5 +64,6 @@ Run each as a SOQL query against the target org:
 - Behavior on a fresh 264 org vs an upgraded one; the repo treats a live 264 org as ground truth.
 
 ## Sources
-`datasets/sfdmu/qb/en-US/qb-pcm/` and `qb-pricing/`, `.cursor/skills/revenue-cloud-data-model/domains/pcm.md`
-and `pricing.md`, `~/.claude/skills/rlm-customer-demo-catalog/SKILL.md`.
+`datasets/sfdmu/qb/en-US/qb-pcm/` and `qb-pricing/`.
+
+Source: adapted from Salesforce Revenue Cloud Base Foundations (bgaldino/rlm-base-dev, Apache 2.0): its advanced-approvals, product catalog and load-order (qb-pcm), and usage-setup material, Release 264. Paraphrased; see NOTICE.

@@ -11,7 +11,7 @@ Typical: "Inactive Active" (activate V2 by deploy). If the deploy fails with Lat
 sequence in the recipe (Step 7): "Active Draft" first, keep the Draft, deactivate V1 by record update, then
 "Inactive Active".
 
-What V2 adds (default names are the ones running in demo-org, Dec 2026):
+What V2 adds (default names are the ones running in the source demo org, Dec 2026):
   * <prefix>PartnerDiscount       List Price element right after "Get base prices from price book": looks up the
                                   matrix with context tag PartnerAccount__c and writes AdjustmentValue -> PartnerDiscountPercent
   * <prefix>PartnerPricing        List group just before "Apply prorated pricing to term-defined lines", with
@@ -40,7 +40,7 @@ assert src.count('<versions>') == 1, 'file already has more than one version'
 v2 = v1.replace('<fullName>RLM_DefaultPricingProcedure_V1</fullName>', '<fullName>RLM_DefaultPricingProcedure_V2</fullName>', 1)
 v2 = re.sub(r'<versionNumber>1</versionNumber>', '<versionNumber>2</versionNumber>', v2, 1)
 # Rule: a pricing procedure version's rank matches its version number. V1 is rank 1, so V2 must be rank 2;
-# a copied rank 1 clashes with V1 and breaks pricing (demo-org, Dec 15).
+# a copied rank 1 clashes with V1 and breaks pricing (the source demo org, Dec 15).
 v2, n_rank = re.subn(r'<rank>\d+</rank>', '<rank>2</rank>', v2, count=1)
 if not n_rank: v2 = v2.replace('<shouldShowExplExternally>', '<rank>2</rank>\n        <shouldShowExplExternally>', 1)
 assert '<rank>2</rank>' in v2, 'could not set V2 rank 2'

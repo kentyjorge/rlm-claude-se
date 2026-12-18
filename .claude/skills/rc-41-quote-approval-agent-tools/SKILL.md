@@ -21,7 +21,7 @@ All four share `QuoteApprovalService`. It calls the Advanced Approvals **Preview
 
 **Recommended explain pattern:** use **Get Quote Approval Context**. It reads whatever the approval process returns, so it keeps working when steps, groups or conditions change; the admin only maintains a short rules digest in the agent's instructions. `ExplainQuoteApprovalsAction` depends on specific output variables of one org's data subflow (see `approval-flow-contract.json`), so treat it as optional.
 
-Worked example: Axonius demo org (Nov 2026), orchestration `RLM_Quote_Smart_Approval` v8 (Discount, Finance and Legal chains), Slackbot through the `Quantum20rcaquoting` MCP server.
+Worked example: customer demo org (Nov 2026), orchestration `RLM_Quote_Smart_Approval` v8 (Discount, Finance and Legal chains), Slackbot through the `Quantum20rcaquoting` MCP server.
 
 ## Prerequisites
 
@@ -79,7 +79,7 @@ sf project retrieve start --metadata "ExternalCredential:SelfOrgOAuthEC" --targe
 grep -n "<authProvider>" tmp/ec/unpackaged/unpackaged/externalCredentials/SelfOrgOAuthEC.externalCredential   # expect RevCloud
 ```
    - If `SelfOrgNC` is missing, or `SelfOrgOAuthEC` points anywhere other than `RevCloud`, stop. Run (or repair) the RevCloud Self-Org OAuth Setup recipe first.
-2. **Confirm the callout works:** run that recipe's `test-callout.apex.txt`. Expect `STATUS=200`. A 401 means the principal isn't authenticated; re-authenticate it (OAuth recipe step 8).
+2. **Confirm the callout works:** run that recipe's `test-callout.apex`. Expect `STATUS=200`. A 401 means the principal isn't authenticated; re-authenticate it (OAuth recipe step 8).
 3. **Grant access:** assign `SelfOrg_OAuth_Callout_Access` to every user who runs the tools (reps, approvers, and the MCP integration user):
 ```bash
 sf org assign permset --name SelfOrg_OAuth_Callout_Access --target-org "$ORG" --on-behalf-of {{USERNAME_1}} --on-behalf-of {{MCP_INTEGRATION_USERNAME}}
@@ -109,6 +109,24 @@ sf project deploy start --source-dir force-app/main/default/classes --target-org
 
 ### Step 5: Add the agent instructions
 Paste `agent-instructions.md` into the agent's playbook or instructions, and write the org's **rules digest**: one short paragraph per approval chain. Use `explain-example.md` as the model. When the approval process changes, update the digest; the tools need no change.
+
+### Step 3b (optional): Variant B, fixed-threshold Explain
+Use Variant B when the org's approval rules are simple discount bands plus a payment-terms check, and the data subflow **doesn't** return the `approval-flow-contract.json` variables. The source demo org on Dec 17, 2026 was such an org: under 15% none, 15%+ Manager, 25%+ Director (after Manager), 35%+ VP (after Director), and a Payment Terms step (Manager group) whenever terms are not exactly Net 30.
+1. Read the org's thresholds and steps first:
+   - the pricing approval-level element that stamps `RLM_Approval_Level_Calc__c` on lines;
+   - the orchestration's step entry conditions.
+   See RC-K12, "Deriving the threshold table".
+2. Copy `variant-b-ExplainQuoteApprovalsAction.cls` and `variant-b-ExplainQuoteApprovalsActionTest.cls` to `ExplainQuoteApprovalsAction.cls` and `ExplainQuoteApprovalsActionTest.cls`, **replacing** the default pair, with the usual meta files.
+3. Set `MANAGER_AT`, `DIRECTOR_AT`, `VP_AT`, `STANDARD_TERMS` and `DATA_FLOW` to the org's values. Then update the level labels in the test.
+4. Deploy with `--tests ExplainQuoteApprovalsActionTest`. In the source org: 7/7 passed, 98% coverage.
+
+What Variant B returns:
+- who approves (Preview Approval API);
+- the level from the data subflow;
+- per-line bands, headroom per line, and a path to `targetLevel` (0 = no approval) with the approximate revenue impact;
+- an in-memory what-if for `proposedDiscountsJson` / `proposedPaymentTerms`.
+
+It performs **no DML**, unlike the default class, which uses a rolled-back savepoint. It warns when the stored level and the line discounts disagree (the quote needs a reprice). **Never copy it between customers unchanged.**
 
 ## Verify
 1. **Callout works:** run Preview on any quote. Expect `success = true` and `source = "preview"`. Make sure there's no "Preview API unavailable" text in the summary.

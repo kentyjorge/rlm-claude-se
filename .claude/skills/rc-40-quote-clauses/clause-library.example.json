@@ -1,13 +1,13 @@
 {
-  "_note": "Worked example from the Axonius demo build (Nov 2026). Values are written into the clause text (no merge tokens) so every clause stays eligible for quote terms. Replace names and text for a new project.",
+  "_note": "Worked example from the customer demo build (Nov 2026). Values are written into the clause text (no merge tokens) so every clause stays eligible for quote terms. Replace names and text for a new project.",
   "clauseCategory": {
-    "masterLabel": "Axonius Commercial Terms",
-    "developerName": "AX_Commercial_Terms",
+    "masterLabel": "Commercial Terms",
+    "developerName": "QC_Commercial_Terms",
     "usageType": "ContractClauseCategory",
-    "description": "Standard commercial, security, services and legal terms for Axonius quotes."
+    "description": "Standard commercial, security, services and legal terms for quotes."
   },
   "clauseSet": {
-    "Name": "Axonius Standard Terms",
+    "Name": "Standard Terms",
     "DefaultLanguage": "en_US",
     "Status": "Active"
   },

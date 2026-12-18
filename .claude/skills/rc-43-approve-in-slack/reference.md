@@ -26,3 +26,8 @@ Moved out of SKILL.md to keep it short. Read on failure or for background.
 - Related recipes:
   - RC-40 Deal Desk · Quote Clauses (quote terms)
   - the quote approval build (discount bands and approver steps) that produces the Approval Work Items shown here
+
+## Field notes (the source demo org, Dec 15, 2026)
+- Built `QB_ApprovalWorkItem_Slack` (fields as in Step 2) and `QB_Quote_Slack` (Quote Name, Quote Currency, Account Name, Approval Level, Discount Percent, Payment Terms, Start Date, Status), both recordcrud, no actions, and both assigned to System Administrator + RLM Sales Operations.
+- The display-mode defaults on stage 2 already matched the Quote table; no edits were needed.
+- Slack Apps Setup state: Terms agreed. Still to do: Slack app and user permissions, apps installed and connected, Sales Cloud for Slack setup. These are user / Slack admin tasks, so the live approval is talk track until they're done.

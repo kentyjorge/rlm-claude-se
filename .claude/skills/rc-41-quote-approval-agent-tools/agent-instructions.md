@@ -1,6 +1,6 @@
 # Approvals: drop-in instructions for any quoting agent
 
-Paste this section into the agent's playbook or system instructions (Slackbot playbook, Claude project instructions, Agentforce topic instructions). Replace the rules digest with your org's rules.
+Paste this section into the agent's playbook or system instructions (Slackbot playbook, AI assistant project instructions, Agentforce topic instructions). Replace the rules digest with your org's rules.
 
 ## Tools
 | User asks | Call | Notes |

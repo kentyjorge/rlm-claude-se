@@ -6,7 +6,7 @@ description: "Use when a fresh Revenue Cloud demo org needs realistic accounts, 
 # Demo Org Test Data: Accounts, Contacts & Opportunities
 
 ## Overview
-Loads a realistic, ready-made set of B2B test data into a fresh Salesforce demo org: **98 accounts, 138 contacts and 239 opportunities**. The set was extracted from the Visual Edge IT pre-release demo org on 2026-11-24. Use it right after spinning up a demo org, so pipelines, account pages, reports and quoting demos have believable data.
+Loads a realistic, ready-made set of B2B test data into a fresh Salesforce demo org: **98 accounts, 138 contacts and 239 opportunities**. The set was extracted from a pre-release demo org on 2026-11-24. Use it right after spinning up a demo org, so pipelines, account pages, reports and quoting demos have believable data.
 
 - **Data file:** `seed-data.json` holds the full set. `accounts-summary.csv` is a human-readable index (one row per account).
 - **Dates:** every date is stored relative to the load day (`{"daysFromLoad": N}`). Close dates, QBR dates and lease expirations always look current, whenever the data is loaded.

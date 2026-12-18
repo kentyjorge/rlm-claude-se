@@ -20,7 +20,7 @@ A partner lookup table keyed by the quote's **Partner Account** returns a discou
 | V2 steps | `PartnerDiscount` (List Price, after "Get base prices from price book") · group `PartnerPricing` (before proration) with `LinesWithPartnerDiscount` (filter) and `PartnerUnitPriceCalc` (formula) · constant `Constant_UnitPrice_Partner_Price_Adjustment_Matrix_LP` |
 
 **Proven:**
-- **demo-org (Dec 15, 2026):** V2 active, matrix V1 enabled, Cloud Distributors 30% / Robot Resellers 20%. A place-API test quote on QuantumBit Subscription $360 gave PartnerDiscountPercent **30** and PartnerUnitPrice **252**, with NetUnitPrice unchanged. `reference-demo-org-RLM_DefaultPricingProcedure-V1V2.xml` is that org's working file.
+- **The source demo org (Dec 15, 2026):** V2 active, matrix V1 enabled, Cloud Distributors 30% / Robot Resellers 20%. A place-API test quote on QuantumBit Subscription $360 gave PartnerDiscountPercent **30** and PartnerUnitPrice **252**, with NetUnitPrice unchanged. `reference-source-org-RLM_DefaultPricingProcedure-V1V2.xml` is that org's working file.
 - **Admin demo org (Dec 14):** full build, test and undo. 35% gave 3,000 → 1,950 and 360 → 234.
 - `build_partner_v2.py` run on that org's V1 reproduces its V2 exactly (steps, parameters, sequence numbers, constant).
 
@@ -35,7 +35,7 @@ A partner lookup table keyed by the quote's **Partner Account** returns a discou
 | `Partner_Price_Adjustment_Matrix.decisionMatrixDefinition-meta.xml` | Table + V1 (Draft, startDate 2026-01-01) |
 | `load-partner-rows.apex` | Row loader: idempotent, dry run by default, per-partner %, default %, copy-from-version, `BLOCKED` report |
 | `build_partner_v2.py` | Adds the V2 partner steps to a retrieved procedure file |
-| `reference-demo-org-RLM_DefaultPricingProcedure-V1V2.xml` | Working V1 + V2 from demo-org, for comparison |
+| `reference-source-org-RLM_DefaultPricingProcedure-V1V2.xml` | Working V1 + V2 from the source demo org, for comparison |
 | `partner-matrix.example.json`, `context-partner-attribute.xml` | Row shape; context attribute (only if the context lacks `PartnerAccount__c`) |
 | `pricing-procedure-partner-steps.xml` | **Superseded** (old `ListContainer` name); use the builder |
 
@@ -56,10 +56,15 @@ sf data query -o "$ORG" -q "SELECT Id, Name, IsPartner, Type, BillingCity FROM A
 ```
 Read the results:
 - **Context:** QuantumBit orgs already have `PartnerAccount__c` (mapped to `Quote.PartnerAccountId`) and the two line attributes, so skip any context change. Otherwise add the attribute in a new context version (`context-partner-attribute.xml`).
-- **Version status: all three sources must agree.** These are the retrieved `<status>`, Tooling `ExpressionSetDefinitionVersion.Status` and runtime `ExpressionSetVersion.IsActive`. A retrieve can show `Inactive` for the version that is actually running (demo-org showed this).
+- **Version status: all three sources must agree.** These are the retrieved `<status>`, Tooling `ExpressionSetDefinitionVersion.Status` and runtime `ExpressionSetVersion.IsActive`. A retrieve can show `Inactive` for the version that is actually running (the source demo org showed this).
 - **Leftover runtime versions:** every `CalculationProcedureVersion` must match an `ExpressionSetVersion`. An extra one (e.g. an enabled "version 2 … (QBD Partner Pricing)" with no design-time version) blocks the new V2 with `duplicate value found: CalculationProcedureId`. Back it up to JSON, then **after confirming with the user (AskUserQuestion)** disable and delete it in anonymous Apex (DML on `CalculationProcedureVersion` is allowed).
-- **Routing:** in QuantumBit orgs `RLM_Quote_Pricing_Procedure_Plan` sends quotes whose `PartnerAccount.BillingAddress IsNotNull` to `RLM_PRM_DISTI_Pricing_Procedure`, which applies its own channel discount and doesn't run these steps. In demo-org the place-API path still applied V2 for Cloud Distributors (which has a billing address), and the DISTI channel table was empty. **Test both paths** (Steps 9 and 10). If a path routes to DISTI, demo with a partner that has **no billing address** (optional Step 1b) or add the same steps to the DISTI procedure. Don't change the procedure plan.
+- **Routing:** in QuantumBit orgs `RLM_Quote_Pricing_Procedure_Plan` sends quotes whose `PartnerAccount.BillingAddress IsNotNull` to `RLM_PRM_DISTI_Pricing_Procedure`, which applies its own channel discount and doesn't run these steps. In the source demo org the place-API path still applied V2 for Cloud Distributors (which has a billing address), and the DISTI channel table was empty. **Test both paths** (Steps 9 and 10). If a path routes to DISTI, demo with a partner that has **no billing address** (optional Step 1b) or add the same steps to the DISTI procedure. Don't change the procedure plan.
 - If only V1 exists and V1 is truly active, back it up: `mkdir -p ../original && cp force-app/main/default/expressionSetDefinition/RLM_DefaultPricingProcedure.expressionSetDefinition-meta.xml ../original/`.
+- **Confirm which pricing procedure the org actually runs** before planning the change. It may not be `RLM_DefaultPricingProcedure`. Check the procedure named in Revenue Settings, then list its versions and which one is active:
+  ```bash
+  sf data query -o "$ORG" -q "SELECT ExpressionSetDefinition.DeveloperName, VersionNumber, IsActive, Rank FROM ExpressionSetVersion WHERE ExpressionSetDefinition.DeveloperName = '<PROCEDURE>' ORDER BY VersionNumber"
+  ```
+  Then apply D-06 (rank = version).
 
 ## Build
 
@@ -84,7 +89,7 @@ sf apex run -o "$ORG" -f load-partner-rows.apex --json | python3 -c "import json
 sf data query -o "$ORG" -q "SELECT IsEnabled FROM CalculationMatrixVersion WHERE ApiName='Partner_Price_Adjustment_Matrix_V1'"
 sf data query -o "$ORG" -q "SELECT InputData, OutputData FROM CalculationMatrixRow WHERE CalculationMatrixVersion.ApiName='Partner_Price_Adjustment_Matrix_V1'"
 ```
-Expect `TXDONE partners=N newRows=N`, one `add` per partner and then `version enabled`. Rows use the **18-character** Account Id. Keep `INCLUDE_TYPE_PARTNER = false`: with `true`, Type = Partner test or customer records get picked up (Foster Partners, Northbridge Health Partners and Probe Partner ZZ in demo-org).
+Expect `TXDONE partners=N newRows=N`, one `add` per partner and then `version enabled`. Rows use the **18-character** Account Id. Keep `INCLUDE_TYPE_PARTNER = false`: with `true`, Type = Partner test or customer records get picked up (Foster Partners, Northbridge Health Partners and Probe Partner ZZ in the source demo org).
 
 **`partnerPricing.wirePricing = false` stops here** (table only).
 
@@ -113,7 +118,7 @@ python3 -I build_partner_v2.py force-app/main/default/expressionSetDefinition/RL
 Options: `--prefix` (only if V1 already has steps with these names), `--matrix` / `--matrix-label` for another table, and `--v2-label`.
 
 ### Step 7: Activate V2 by deploy (never by record update)
-> **Rule: rank = version.** Every pricing procedure version's rank matches its version number (V1 rank 1, V2 rank 2, V3 rank 3…). The builder sets V2 to rank 2. A V2 left on rank 1 (copied from V1) clashes with V1 and breaks pricing, which happened in demo-org on Dec 15. Check the ranks before and after activating:
+> **Rule: rank = version.** Every pricing procedure version's rank matches its version number (V1 rank 1, V2 rank 2, V3 rank 3…). The builder sets V2 to rank 2. A V2 left on rank 1 (copied from V1) clashes with V1 and breaks pricing, which happened in the source demo org on Dec 15. Check the ranks before and after activating:
 > ```bash
 > sf data query -o "$ORG" -q "SELECT ApiName, VersionNumber, Rank, IsActive FROM ExpressionSetVersion WHERE ApiName LIKE 'RLM_DefaultPricingProcedure%'"   # Rank = VersionNumber on every row
 > ```
@@ -125,7 +130,7 @@ sf data query -o "$ORG" -q "SELECT ApiName, IsActive FROM ExpressionSetVersion W
 sf data query -o "$ORG" -q "SELECT Name, VersionNumber, IsEnabled FROM CalculationProcedureVersion WHERE CalculationProcedure.Name LIKE '%Default Pricing Procedure%'"   # v2 enabled, v1 disabled
 ```
 - **Never activate V2 by updating `ExpressionSetVersion.IsActive`.** It shows `true` but isn't used at runtime, so the partner fields stay empty.
-- **If the deploy fails** with `LatestVersionSnapshotId not found`, or with "can't update … because it's active" (V1 still active), use the sequence that worked in demo-org on Dec 15:
+- **If the deploy fails** with `LatestVersionSnapshotId not found`, or with "can't update … because it's active" (V1 still active), use the sequence that worked in the source demo org on Dec 15:
   1. Re-run the builder with `Active Draft` and deploy. This creates V2 as Draft with its snapshot.
   2. **Keep** the Draft V2; don't delete it.
   3. Deactivate V1 by record update (`ExpressionSetVersion.IsActive = false`). An `UNKNOWN_EXCEPTION` may come back; poll until V1 reads false.
@@ -134,7 +139,7 @@ sf data query -o "$ORG" -q "SELECT Name, VersionNumber, IsEnabled FROM Calculati
   Between steps 3 and 4 the org has **no active default procedure** (under 30 s in testing). If step 4 fails, deploy the V1 backup as Active straight away; that restored V1 in about 20 s.
 - Stop redeploying once V2 is active. Content changes always go into a new version.
 - **"Assign a unique rank …" is not harmless.** It means two versions share a rank. Set `Rank = VersionNumber` on the newer version by record update (`ExpressionSetVersion.Rank`), or in Setup → Pricing Procedures → the version → Rank, then re-run the rank check.
-- With distinct ranks (V1 rank 1, V2 rank 2), demo-org ran correctly with **both** versions active (Dec 15); the higher rank is the one that applies.
+- With distinct ranks (V1 rank 1, V2 rank 2), the source demo org ran correctly with **both** versions active (Dec 15); the higher rank is the one that applies.
 
 ### Step 8: Sync pricing data
 ```bash

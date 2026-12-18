@@ -33,7 +33,7 @@ Moved out of SKILL.md to keep it short. Read on failure or for background.
 **Fix:** The script sets 1 / Annual. Keep the selling model's unit.
 
 ### Issue: `initiateAmendment` fails with "expected String[]" or "doesn't belong to contract"
-**Fix:** `amendAssetIds` must be an array of top-level assets (bundle parent or standalone), and don't pass `amendContractId`. The script already does both.
+**Fix:** `amendAssetIds` must be an array of top-level assets (bundle parent or standalone), and don't pass `amendContractId`: the seed script's assets aren't linked to its contract. The script already does both. `amendContractId` is optional. Pass it only when every asset in `amendAssetIds` is linked to that contract (`AssetContractRelationship`, created when the contract comes from the quote, as in RC-60); otherwise the call fails with "Asset <id> doesn't belong to <contract id>". Without it, the amendment runs on the assets alone (verified Dec 18, 2026).
 
 ### Issue: The tab is empty for a user
 **Fix:** Assign `RI_Revenue_Insights`. The user also needs read access to Asset, AssetStatePeriod, AssetAction, Opportunity and Quote.
@@ -50,3 +50,9 @@ Moved out of SKILL.md to keep it short. Read on failure or for background.
   - RC-61 Lifecycle · Renewals, Amendment Upsell & Date Sync (renewal-term rules)
   - RC-20 Catalog (products and the Term Annual prices the seeding needs)
   - RC-01 Data (demo accounts)
+
+## Field notes (the source demo org, Dec 15, 2026)
+- With the superseded folder file left out, the full dry run and the deploy succeeded in one pass. **3/3** tests pass, `RI_RevenueInsightsController` 96%. The permission set was assigned to the admin; no history seeding was done.
+- **Adding the tab to `RLM_Revenue_Cloud` touches a shared app:** retrieve it fresh, back it up, tell other agents, and insert only `<tabs>RI_Revenue_Insights</tabs>` after `standard-Asset` (10 → 11 tabs there).
+- Report rows: SKU Pipeline 123, SKUs by Account 11 (a matrix: the values sit under the group keys, not in detail rows), Expansion by SKU 5, Bundle Entitlements 31, What They Bought 11.
+- **Two ARR numbers:** this tab shows **current** ARR (point-in-time MRR × 12, about $238K there). RC-80's Revenue Insights shows ARR **movement** ($588K). They differ by design; say so in the demo.

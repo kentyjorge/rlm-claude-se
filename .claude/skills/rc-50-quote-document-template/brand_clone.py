@@ -11,11 +11,11 @@
 #            python3 -I brand_clone.py newkeys <in.rpt-meta.xml> <out.rpt-meta.xml>
 #
 # brand.json (see brand.example.json):
-# { "prefix": "KP", "source": {"docx": "...", "meta": "...", "extract": "...", "transform": "..."},
+# { "prefix": "AC", "source": {"docx": "...", "meta": "...", "extract": "...", "transform": "..."},
 #   "out": "force-app/main/default",
-#   "logo": "keeper-logo.png", "logoDescription": "Keeper Security logo",
+#   "logo": "acme-logo.png", "logoDescription": "Acme Corp logo",
 #   "colors": {"primary": "FEC62E", "accent": "FEC62E", "dark": "111111", "light": null, "neutral": null},
-#   "text": {"QuantumBit Solutions": "Keeper Security", "A Smartbyte Company": "Cybersecurity",
+#   "text": {"QuantumBit Solutions": "Acme Corp", "A Smartbyte Company": "Example tagline",
 #            "Techno Drive": "", "Suite 800, 250 2nd Street SW": "333 N Green St", "Chicago, IL 60640": "Chicago, IL 60607",
 #            "Business #: 834181141RT0001": "Business #: 12-3456789"} }
 import html, json, os, re, struct, sys, uuid, zipfile

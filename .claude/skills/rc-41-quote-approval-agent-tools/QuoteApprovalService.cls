@@ -1,6 +1,6 @@
 /**
  * Core approval logic for the Approvals sub-agent of the Revenue Quote Management
- * agent (org: maintwo). Two capabilities:
+ * agent. Two capabilities:
  *
  *  1. previewApprovals(quoteId) — PRIORITY. Simulates which approvals a Quote will
  *     trigger and who the approvers are, WITHOUT creating or modifying any approval
@@ -353,7 +353,7 @@ public with sharing class QuoteApprovalService {
             }
 
             // Orchestration approval steps cannot execute inside Apex tests, so the
-            // launch is guarded (see rimini-street L4DealDeskService precedent).
+            // launch is guarded.
             if (!Test.isRunningTest()) {
                 Map<String, Object> inputs = new Map<String, Object>{
                     'recordId' => String.valueOf(quoteId),

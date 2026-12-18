@@ -1,6 +1,6 @@
 # Revenue Cloud Pricing Data Model
 
-Revenue Cloud (RLM) v68.0 (Winter '27 / Release 264).
+Reference for MeshMesh. Revenue Cloud (RLM) v68.0 (Winter '27 / Release 264).
 Covers the pricing objects, what each holds, and how they depend on each other.
 Product, catalog and selling-model objects are in product-data-model.md.
 
@@ -95,7 +95,7 @@ After loading: activate the price adjustment schedules, then refresh all decisio
   (UnitPrice, TotalPrice, ListPrice, HeaderTotal). The repo's fix was to make that product fixed-price.
 
 ## Sources
-.cursor/skills/revenue-cloud-data-model/domains/pricing.md, .cursor/skills/pricing-wiring/SKILL.md,
+
 datasets/sfdmu/qb/en-US/qb-pricing/README.md and CSVs.
 
 ## Not verified here

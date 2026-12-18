@@ -1,7 +1,7 @@
 # SOW Writer (Statement of Work on a Revenue Cloud Quote)
 
-Describes the SOW Writer Salesforce DX project: what it does, its components, how it is set up, and what is still missing.
-Source project: the sow-writer demo project. Org alias used in the project: demo-org. API version 68.0.
+Reference for MeshMesh. Describes the SOW Writer Salesforce DX project: what it does, its components, how it is set up, and what is still missing.
+Source project: my-projects/sow-writer-project. Org alias used in the project: current-demo. API version 68.0.
 
 ## Purpose
 
@@ -66,7 +66,7 @@ Idempotent (matches on Name). Creates:
 - Seven insert-only templates (Default_Section__c false, each with a Use_For__c note): Standard Surveillance Installation (10), Headend / Infrastructure Build (11), Cabling and Pathway (12), System Programming and Commissioning (13), Customer-Furnished / Third-Party Work (14), Project Management and Closeout (15), Assumptions and Site Conditions (16).
 - Four merge mappings: Project Name to Name, Customer Name to QuoteAccount.Name, Quote Date to StartDate, Site Name / Address to ShippingStreet.
 - Deactivates a legacy template named Scope.
-The text is commercial surveillance installation content for Communications Engineering Company (CEC).
+The text is commercial surveillance installation content for [Company Name].
 
 ## Inputs and outputs
 
@@ -86,23 +86,23 @@ Note: the project README's deploy command does not list the SOW_Merge_Field__c o
 ## Dependencies
 
 - A Revenue Cloud org with the standard Quote object, QuoteAccount, StartDate, ShippingStreet and QuoteNumber.
-- Quote.Project_Context__c is referenced by the SOW_Writer permission set but is not defined in this project. It comes from the sibling cec-demo-project. Deploying the permission set to an org without that field will likely fail.
+- Quote.Project_Context__c is referenced by the SOW_Writer permission set but is not defined in this project. It comes from the sibling field-demo-project. Deploying the permission set to an org without that field will likely fail.
 - Files (ContentVersion) and the Visualforce PDF renderer.
 - sf CLI v2. Optional dev tooling: sfdx-lwc-jest, eslint, prettier.
 - No external services, named credentials or flows.
 
-## Related work outside this project (in cec-demo-project)
+## Related work outside this project (in field-demo-project)
 
-- A Field Generation prompt template named "CEC Statement of Work" on Quote.SOW_Body__c.
-- Apex helpers CecSowLaborLines and CecSowHtml, and a QuoteSowHtml trigger.
-- The Word template CEC_Proposal, where ScopeOfWork is mapped from Quote.SOW_Body__c.
+- A Field Generation prompt template named "Field Statement of Work" on Quote.SOW_Body__c.
+- Apex helpers SowLaborLines and SowLaborHtml, and a QuoteSowHtml trigger.
+- The Word template Field_Proposal, where ScopeOfWork is mapped from Quote.SOW_Body__c.
 - The document generation context plan datasets/context_plans/DocGen/contexts/quote_docgen.json also references SOW_Body__c.
 
 ## Status and history
 
 - 2026-10-07: scaffolded and deployed; permission set assigned; first templates seeded.
 - 2026-10-08: confirmed field and component in the org; System Administrator FLS set by hand.
-- 2026-10-13: added Export PDF; replaced starter templates with the four CEC sections; added the seven insert-only templates; added SOW_Merge_Field__c.
+- 2026-10-13: added Export PDF; replaced starter templates with the four source-demo sections; added the seven insert-only templates; added SOW_Merge_Field__c.
 - Current test status: 8 tests pass; controller coverage 82%.
 
 ## Known gaps and open items
@@ -118,7 +118,7 @@ Note: the project README's deploy command does not list the SOW_Merge_Field__c o
 
 ## Sources
 
-The project README, the controller, test class, LWC files, object and permission set metadata, and the seed script in the sow-writer demo project.
+The project README, the controller, test class, LWC files, object and permission set metadata, and the seed script in my-projects/sow-writer-project.
 The method list, permission set field references and README deploy command were spot-checked directly. Other details came from a read-only review of the project files.
 
 ## Not verified here

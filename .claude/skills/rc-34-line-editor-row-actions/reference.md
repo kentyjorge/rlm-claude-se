@@ -23,6 +23,15 @@ Moved out of SKILL.md to keep it short. Read on failure or for background.
 ### Issue: Row action fires while inline edits are pending
 **Fix:** The `hasPendingEdits` guard in `handleRowAction` blocks it with a clear message. Keep it.
 
+## Verified upstream (Release 264)
+- **Every custom line-editor column field must be mapped in the sales transaction context definition.** If it isn't, edits to that field in the editor aren't saved. Extend the standard context (don't clone it); see RC-K8.
+- **Adjustment Type column: editable currency or percent fields only.** A read-only or calculated field causes pricing errors. Start Date or End Date there can reset ramped line dates.
+- **Use the Sales Transaction Line Editor** (`runtime_rca:salesTxnLineTable`). Group ramps and *Instant Pricing Active by Default* work only there.
+- **Reprice All after any line change made outside the editor** (API, flow, trigger or a manual field update). Those changes invalidate the pricing status.
+- **Read-back:** after the change, `sf data query -o "$ORG" -q "SELECT Id, CalculationStatus FROM Quote WHERE Id = '<QUOTE_ID>'"` should show a completed status, and the edited field's value must persist after you reload the page.
+- Row actions that update line fields directly count as off-editor changes, so follow them with Reprice All (or call Place Sales Transaction).
+- Source: Revenue Cloud Base Foundations (Apache 2.0), transaction line editor, reviewed 05fd64ac.
+
 ## Notes
 - By design there's no menu on component rows, so a single component can't be deleted from the grid. If the user wants component-level delete, add a `delete` item for components that deletes just that line and its relationship, and confirm the pricing behaviour first.
 - The confirm dialog names the product, which makes it far harder to delete the wrong line.

@@ -3,7 +3,7 @@ name: rc-00-demo-orchestrator
 description: "Use when the user wants to build a full Revenue Cloud demo end to end (menu of recipes, intake, waves, gates, storyline, click path). Orchestrates the rc-NN skills through subagents; use /demo-build to start. Not for installing a single recipe (use that rc-NN skill directly)."
 ---
 
-# RC-00 Orchestrator · Revenue Cloud Demo Master Runbook (Multi-Agent) v2.2
+# RC-00 Orchestrator · Revenue Cloud Demo Master Runbook (Multi-Agent) v2.9
 
 ## Overview
 This master recipe builds most of a Revenue Cloud (RCA / RLM) demo. It chains the RC-numbered recipe library and runs it with you as orchestrator (A0) and five specialist subagents (A1–A5):
@@ -27,14 +27,19 @@ Every child recipe runs **as written**. This runbook decides who runs what, when
 3. **Quote and order lines are written only through Place Sales Transaction** (RC-11 helpers or the sales-transaction APIs). Never use direct QuoteLineItem/OrderItem DML.
 4. **Never write the standard `Quote.EndDate`.** Use `Quote.RLM_EndDate__c` and `Quote.RLM_TermMonths__c`.
 5. **One owner per shared component and per field.** Other recipes skip their copies (see "Ownership maps").
+6. **Conflicts and destructive steps need the user.** Use AskUserQuestion at conflicts and before anything destructive (deletes, deactivations, destructive deploys, overwriting existing flows). Subagents cannot ask; they raise a `decision` request and end with `NEEDS:`, and A0 asks.
+7. **Tools and playbooks change together (RC-K29).** Every MCP tool has a playbook row, each `rca_*` tool is owned by exactly one recipe (registry `tools`), and `lint_skills.py` checks the pairing.
+
+v2.9 adds RC-23 (draft), RC-24, RC-36, RC-42 (draft), RC-67 and RC-84; knowledge RC-K19, K20, K21 and K29 (the former Claude-only usage guide is now RC-K30); a `skills` field on each registry entry; and the Tier 1 skill catalogue (`skillsCatalog`, S1-S20). Hard rules 33-36 and revised rules 6 and 20 are in `reference.md`.
 
 ### Files in this skill
 | File | Purpose |
 |---|---|
 | `a0-playbook.md` | A0's own playbook: menu, intake, wave control, end-to-end check, Click Path |
 | `menu.md` | Exact wording and logic of the run-time recipe menu |
-| `recipe-registry.json` | Machine-readable catalogue: RC id, name, folder, owner, wave, menu group, presets, `requires`, placeholder → spec map, outputs, checks |
+| `recipe-registry.json` | Machine-readable catalogue: RC id, name, folder, owner, wave, menu group, presets, `requires`, `skills`, placeholder → spec map, outputs, checks; plus `skillsCatalog`, `knowledgeSkills`, `tools` (RC-K29 pairing) |
 | `demo-spec.template.json` / `demo-spec.example.json` | The single input / a complete worked example |
+| `intake-mapping.template.md` | Intake mapping template and read-back convention (customer answers to spec fields) |
 | `state-ledger.template.json` | Schema of the shared ledger (`scripts/demo_state.py init` creates it) |
 | `placeholder-map.md` | Token tables for every recipe, plus the rename policy |
 | `demo-script.template.md` | Presenter narrative ("Say" lines); the clicks live in the Click Path workbook |
@@ -52,22 +57,22 @@ Specialists live in `.claude/agents/demo-a1-foundation.md` … `demo-a5-deal-des
 |---|---|---|---|
 | A0 (you, the main session) | Menu, intake, preflight, ledger, wave control, end-to-end check, Click Path, demo script | RC-02 page tidy | G0, DONE |
 | `demo-a1-foundation` | RevCloud credential stack, PST layer | RC-10, RC-11 | G1 |
-| `demo-a2-catalog-pricing` | Catalog, level pricing, bundles + CML, usage, partner pricing; **sole owner of pricing sync and index rebuild** | RC-20, RC-21, RC-22 | G2, G2b, G2c |
-| `demo-a3-quote-experience` | Guided quote, ramps, custom PLP, line editor, proposal document | RC-30–35, RC-50/51/52 | none |
-| `demo-a4-lifecycle` | Seed data, lifecycle flows, Renewal Quote v2, Close Won + contract + order, asset groups, storyline, dashboards | RC-01, RC-60–64, RC-80–83 | G3 |
-| `demo-a5-deal-desk` | Clauses, approval tools, Approve in Slack | RC-40, RC-41, RC-43 | G4 |
+| `demo-a2-catalog-pricing` | Catalog, level pricing, bundles + CML, usage, partner pricing; **sole owner of pricing sync and index rebuild** | RC-20, RC-21, RC-22, RC-23 (draft) | G2, G2b, G2c |
+| `demo-a3-quote-experience` | Guided quote, ramps, custom PLP, line editor, proposal document | RC-30–36, RC-50/51/52 | none |
+| `demo-a4-lifecycle` | Seed data, lifecycle flows, Renewal Quote v2, Close Won + contract + order, asset groups, storyline, dashboards | RC-01, RC-60–64, RC-80–83, RC-67, RC-84, RC-24 | G3 |
+| `demo-a5-deal-desk` | Clauses, approval tools, Approve in Slack | RC-40, RC-41, RC-43, RC-42 (draft) | G4 |
 
 ```
 W0  A0  menu → intake → preflight → ledger                                    → G0
 W1  A1  defaults → RC-10 (if RC-31/41) → RC-11                               → G1      } parallel
     A4  RC-01 → RC-61 flows + fields → RC-62 → RC-60 → RC-63/64               (phases A4-*) }
-    A2  RC-20 → bundles/CML → RC-21 → RC-22 (after A4-seed-baseline) → sync   → G2, G2b, G2c }
-W2  A3  RC-30 → RC-31 → RC-32 → RC-35 → proposal                                        } parallel
-    A5  RC-40 → RC-41 → RC-43 (browser)                                       → G4      }
-W3  A4  storyline → dashboards                                               → G3
+    A2  RC-20 → bundles/CML (RC-23 draft) → RC-21 → RC-22 (after A4-seed-baseline) → sync   → G2, G2b, G2c }
+W2  A3  RC-30 → RC-31 → RC-32 → RC-35 → RC-36 → proposal                                       } parallel
+    A5  RC-40 → RC-41 → RC-42 (draft) → RC-43 (browser)                                   → G4      }
+W3  A4  storyline → RC-67 → RC-84 / RC-24 (optional) → dashboards            → G3
 W4  A0  RC-02 page tidy → end-to-end check → Click Path → demo script       → DONE
 ```
-Gate inputs and phase names are defined in `scripts/demo_state.py`; check with `python3 -I scripts/demo_state.py show`. A gate opens only when every one of its phases is `done` or `skipped`, and its evidence is recorded. G2b, G2c and G4 count only when those recipes are selected (unselected phases are `skip`ped).
+RC-24 is run by A4 after RC-67 (it needs activated usage assets); A2 only keeps the rating tables refreshed. Gate inputs and phase names are defined in `scripts/demo_state.py`; check with `python3 -I scripts/demo_state.py show`. A gate opens only when every one of its phases is `done` or `skipped`, and its evidence is recorded. G2b, G2c and G4 count only when those recipes are selected (unselected phases are `skip`ped).
 
 ## Dispatching specialists (Claude Code)
 All ledger access is `python3 -I scripts/demo_state.py …` (locked and atomic). Never edit `.demo/state.json` by hand.
@@ -77,7 +82,8 @@ All ledger access is `python3 -I scripts/demo_state.py …` (locked and atomic).
 3. **Handle `NEEDS:`.** Subagents cannot ask the user. A report ending in `NEEDS: …` means the agent set its phase `blocked` and appended a `requests[]` entry. Read it (`demo_state.py get requests`), ask with AskUserQuestion, record the answer in `decisions[]`, mark the request answered, and re-dispatch that agent.
 4. **Serve requests.** Open `pricingSync` or `indexRebuild` requests are served only by A2. Re-dispatch `demo-a2-catalog-pricing` in "serve requests" mode. Others never run those scripts.
 5. **Browser lock.** Browser steps use `demo_state.py lock browser acquire|release`. Dispatch at most one browser-using agent at a time.
-6. **After each wave,** run `demo_state.py show`, confirm the expected gates are open with evidence, and only then start the next wave. A failed gate: read the agent's issues, fix or ask, re-dispatch. Never open a gate for an agent.
+6. **Tier 1 skills.** Each registry entry lists `skills` (catalogue ids S1-S20). Specialists use them when installed and otherwise follow the recipe steps; the recipes stay the source of truth.
+7. **After each wave,** run `demo_state.py show`, confirm the expected gates are open with evidence, and only then start the next wave. A failed gate: read the agent's issues, fix or ask, re-dispatch. Never open a gate for an agent.
 
 The A0 playbook (`a0-playbook.md`) has your own detail for Waves 0 and 4.
 
@@ -101,6 +107,7 @@ The A0 playbook (`a0-playbook.md`) has your own detail for Waves 0 and 4.
        - QuantumBit services' SOW metadata is set up (RC-52).
        - No catalog or branding questions are asked. The storyline (Coralbay Technologies fresh, Sakura Systems established) is approved, and RC-30 deploys the captured Guided Quote flow as is, so the overlay applies without questions. A0 asks only if the user wants other accounts.
      - **custom:** ask for the customer catalog, and "provide brand assets, or source them from a website (URL)?" (`provided` | `website`). Website-sourced assets are confirmed with the user before use. They drive RC-50 Stage 2 (`proposal.template.stage2`).
+   - Fill `intake-mapping.template.md` and read the mapping back to the user before freezing the spec.
    - Other typical asks: prefixes, partners and percentages (RC-22), the approval flow name and rules digest (RC-41), the linked-object business name (RC-35), the Slack workspace state (RC-43), the dashboard running user (RC-80/81).
 4. **Collision scan and capability probe.** For each selected recipe, run its own pre-check commands. Also probe the namespace:
 ```apex
@@ -108,7 +115,7 @@ System.debug('PROBE PST=' + (Type.forName('RevSalesTrxn', 'PlaceSalesTransaction
 System.debug('PROBE STDPB=' + [SELECT COUNT() FROM Pricebook2 WHERE IsStandard = true AND IsActive = true]);
 System.debug('PROBE ATTRSCHED=' + [SELECT COUNT() FROM PriceAdjustmentSchedule WHERE ScheduleType = 'Attribute' AND IsActive = true]);
 ```
-   - A collision → ask (reuse / rename / abort).
+   - A collision → ask with AskUserQuestion (reuse / rename / abort); never overwrite or delete without confirmation.
    - A missing capability → drop the recipe from the selection and tell the user.
 5. **Shared ids → `ledger.ids`:**
    - the standard price book

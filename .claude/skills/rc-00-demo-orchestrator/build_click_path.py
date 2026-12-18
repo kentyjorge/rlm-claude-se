@@ -8,7 +8,7 @@ Rename to build_click_path.py and run with python3 -I:
      --scenes .demo/click-path-scenes.md \
      --out-dir .demo/presenter \
      [--preflight .demo/presenter/preflight.out.txt] \
-     [--recipe-dir .]
+     [--recipe-dir .claude/skills]
 
 Values in "What you should see" come from the capture walk (observed), never from the scene templates.
 Needs openpyxl.

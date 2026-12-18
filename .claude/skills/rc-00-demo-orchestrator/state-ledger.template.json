@@ -494,6 +494,78 @@
       "outputs": {},
       "notes": []
     },
+    "A3-ai-quoting-tools": {
+      "owner": "A3",
+      "rcId": "RC-36",
+      "wave": 2,
+      "status": "pending",
+      "startedAt": null,
+      "finishedAt": null,
+      "mode": null,
+      "fallback": null,
+      "outputs": {},
+      "notes": []
+    },
+    "A5-approval-orchestration": {
+      "owner": "A5",
+      "rcId": "RC-42",
+      "wave": 2,
+      "status": "pending",
+      "startedAt": null,
+      "finishedAt": null,
+      "mode": null,
+      "fallback": null,
+      "outputs": {},
+      "notes": []
+    },
+    "A2-bundles-rules": {
+      "owner": "A2",
+      "rcId": "RC-23",
+      "wave": 1,
+      "status": "pending",
+      "startedAt": null,
+      "finishedAt": null,
+      "mode": null,
+      "fallback": null,
+      "outputs": {},
+      "notes": []
+    },
+    "A4-txn-history": {
+      "owner": "A4",
+      "rcId": "RC-67",
+      "wave": 3,
+      "status": "pending",
+      "startedAt": null,
+      "finishedAt": null,
+      "mode": null,
+      "fallback": null,
+      "outputs": {},
+      "notes": []
+    },
+    "A4-billing-run": {
+      "owner": "A4",
+      "rcId": "RC-84",
+      "wave": 3,
+      "status": "pending",
+      "startedAt": null,
+      "finishedAt": null,
+      "mode": null,
+      "fallback": null,
+      "outputs": {},
+      "notes": []
+    },
+    "A4-usage-rating": {
+      "owner": "A4",
+      "rcId": "RC-24",
+      "wave": 3,
+      "status": "pending",
+      "startedAt": null,
+      "finishedAt": null,
+      "mode": null,
+      "fallback": null,
+      "outputs": {},
+      "notes": []
+    },
     "A0-call-guide": {
       "owner": "A0",
       "rcId": "RC-70",

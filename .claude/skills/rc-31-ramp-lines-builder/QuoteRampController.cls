@@ -2,6 +2,22 @@
  * Quote-level group ramp: new flow — all lines in segment 1, selected lines duplicated into segment 2…N via AddProducts.
  */
 public with sharing class QuoteRampController {
+    /**
+     * Ramp errors: AuraHandledException only when called from the Ramp Lines screen (Aura/VF).
+     * From invocable / MCP / REST callers an AuraHandledException becomes an uncatchable
+     * System.LimitException that hides the real message, so a catchable RampException is used there.
+     */
+    public class RampException extends Exception {}
+    @TestVisible
+    private static Exception rampError(String msg) {
+        Quiddity q = Request.getCurrent().getQuiddity();
+        if (q == Quiddity.AURA || q == Quiddity.VF) {
+            AuraHandledException e = new AuraHandledException(msg);
+            e.setMessage(msg);
+            return e;
+        }
+        return new RampException(msg);
+    }
     public class LineRow {
         @AuraEnabled public String id;
         @AuraEnabled public String productName;
@@ -40,7 +56,7 @@ public with sharing class QuoteRampController {
     @AuraEnabled(cacheable=true)
     public static ContextPayload getQuoteRampContext(Id quoteId) {
         if (quoteId == null) {
-            throw new AuraHandledException('Quote Id is required.');
+            throw rampError('Quote Id is required.');
         }
         assertQuoteAccess(quoteId);
 
@@ -99,20 +115,44 @@ public with sharing class QuoteRampController {
      * New flow: create/resolve segment-1 group, move ALL lines there, ramp N segments, then AddProducts into segment 2…N.
      * @param additionalSegmentLinesJson Map as JSON: { "2": ["lineId"], "3": ["lineId1","lineId2"] } keys are 1-based segment numbers (2…N)
      */
+    /** Names of one-time bundle components removed from segments 2+ by the last ramp run (for callers' messages). */
+    public static List<String> lastRemovedOneTimeComponents = new List<String>();
+
     @AuraEnabled
     public static void applyGroupRamp(Id quoteId, String segmentsJson, String additionalSegmentLinesJson) {
+        if (quoteId != null) {
+            Integer rampedCount = [SELECT COUNT() FROM QuoteLineGroup WHERE QuoteId = :quoteId AND IsRamped = TRUE];
+            if (rampedCount > 0) {
+                throw rampError(
+                    'This quote is already ramped (' + rampedCount + ' segment(s)). Adjust segments, dates and products '
+                    + 'directly on the quote, or rebuild the ramp from the AI assistant.'
+                );
+            }
+        }
+        applyGroupRampInternal(quoteId, segmentsJson, additionalSegmentLinesJson, null, false);
+    }
+
+    @TestVisible
+    private static void applyGroupRampInternal(
+        Id quoteId,
+        String segmentsJson,
+        String additionalSegmentLinesJson,
+        Id forcedGroupOneId,
+        Boolean clearSegmentOneUplift
+    ) {
+        lastRemovedOneTimeComponents = new List<String>();
         if (quoteId == null) {
-            throw new AuraHandledException('Quote Id is required.');
+            throw rampError('Quote Id is required.');
         }
         if (String.isBlank(segmentsJson)) {
-            throw new AuraHandledException('Segment definition is required.');
+            throw rampError('Segment definition is required.');
         }
 
         assertQuoteAccess(quoteId);
 
         List<SegmentInput> segments = parseSegments(segmentsJson);
         if (segments.isEmpty()) {
-            throw new AuraHandledException('At least one segment is required.');
+            throw rampError('At least one segment is required.');
         }
         assertNoEmptyRampSegments(quoteId);
 
@@ -124,14 +164,21 @@ public with sharing class QuoteRampController {
             WHERE QuoteId = :quoteId
         ];
         if (allLines.isEmpty()) {
-            throw new AuraHandledException('Add products to the quote before applying a ramp.');
+            throw rampError('Add products to the quote before applying a ramp.');
         }
         List<Id> allLineIds = new List<Id>();
         for (QuoteLineItem q : allLines) {
             allLineIds.add(q.Id);
         }
 
-        GroupOneResult groupOneResult = ensureSegmentOneGroup(quoteId, allLineIds, segments);
+        GroupOneResult groupOneResult;
+        if (forcedGroupOneId != null) {
+            groupOneResult = new GroupOneResult();
+            groupOneResult.groupId = forcedGroupOneId;
+            groupOneResult.wasCreated = false;
+        } else {
+            groupOneResult = ensureSegmentOneGroup(quoteId, allLineIds, segments);
+        }
         Id groupOneId = groupOneResult.groupId;
 
         // 1) All lines → segment 1 group. Skipped when ensureSegmentOneGroup just created the
@@ -197,7 +244,7 @@ public with sharing class QuoteRampController {
         for (Integer i = 1; i < segments.size(); i++) {
             Id cloneSourceGroupId = findLastRampedGroupId(quoteId);
             if (cloneSourceGroupId == null) {
-                throw new AuraHandledException(
+                throw rampError(
                     'Could not find the last ramp segment to clone. Verify segment 1 was created as ramped.'
                 );
             }
@@ -227,7 +274,7 @@ public with sharing class QuoteRampController {
             ORDER BY SortOrder ASC NULLS LAST, Name
         ];
         if (ramped.size() < segments.size()) {
-            throw new AuraHandledException(
+            throw rampError(
                 'Expected ' +
                     segments.size() +
                     ' ramped group(s) but found ' +
@@ -299,9 +346,14 @@ public with sharing class QuoteRampController {
             }
         }
 
+        // 5b) One-time components inside a term bundle belong to segment 1 only. The clone (and any
+        // AddProducts duplication) copies them into segments 2..N, so remove those copies in one
+        // DeleteProducts call (Revenue Cloud requires all later-segment copies in the same request).
+        removeOneTimeComponentsFromLaterSegments(quoteId, ordered);
+
         // 6) Apply per-segment Uplift/Discount and propagate SegmentType to line items,
         // across all ramped groups, in a single combined Revenue Connect call.
-        applySegmentAttributesAcrossGroups(quoteId, ordered, segments);
+        applySegmentAttributesAcrossGroups(quoteId, ordered, segments, clearSegmentOneUplift);
 
         // 6b) Create/reuse a parent RampScheduleGroup for this quote, link every segment group
         // under it, and write each segment's uplift onto its group.
@@ -668,6 +720,7 @@ public with sharing class QuoteRampController {
         String price = pbe.UnitPrice == null ? '0' : String.valueOf(pbe.UnitPrice);
         String qtyStr = String.valueOf(qty);
         String billingFrequency = deriveBillingFrequency(pbe);
+        Boolean oneTime = pbe.ProductSellingModel != null && pbe.ProductSellingModel.SellingModelType == 'OneTime';
 
         List<String> records = new List<String>();
         records.add(quotePatchAnchor(q));
@@ -693,8 +746,8 @@ public with sharing class QuoteRampController {
                     '"UnitPrice": ' + price + ',' +
                     (String.isNotBlank(billingFrequency) ? '"BillingFrequency": "' + billingFrequency + '",' : '') +
                     (String.isNotBlank(startIso) ? '"StartDate": "' + startIso + '",' : '') +
-                    (String.isNotBlank(endIso) ? '"EndDate": "' + endIso + '",' : '') +
-                    '"PeriodBoundary": "Anniversary",' +
+                    (String.isNotBlank(endIso) && !oneTime ? '"EndDate": "' + endIso + '",' : '') +
+                    (oneTime ? '' : '"PeriodBoundary": "Anniversary",') +
                     '"QuoteLineGroupId": "' + g + '"' +
                     ' } }'
             );
@@ -780,7 +833,7 @@ public with sharing class QuoteRampController {
             LIMIT 1
         ];
         if (created.isEmpty()) {
-            throw new AuraHandledException(
+            throw rampError(
                 'Revenue Connect did not create a quote line group. Verify Revenue Cloud permissions and quote state.'
             );
         }
@@ -1040,7 +1093,7 @@ public with sharing class QuoteRampController {
     private static void assertQuoteAccess(Id quoteId) {
         List<Quote> rows = [SELECT Id FROM Quote WHERE Id = :quoteId LIMIT 1];
         if (rows.isEmpty()) {
-            throw new AuraHandledException('Quote not found or no access.');
+            throw rampError('Quote not found or no access.');
         }
     }
 
@@ -1346,7 +1399,7 @@ public with sharing class QuoteRampController {
 
     private static void throwIfNotOk(HttpResponse res) {
         if (res == null) {
-            throw new AuraHandledException('Empty response from Revenue Connect.');
+            throw rampError('Empty response from Revenue Connect.');
         }
         Integer code = res.getStatusCode();
         if (code >= 200 && code < 300) {
@@ -1355,7 +1408,7 @@ public with sharing class QuoteRampController {
         String body = res.getBody();
         logLong('RevConnect response body', body);
         String msg = 'Revenue Connect error (' + code + '): ' + (String.isBlank(body) ? res.getStatus() : body.left(2000));
-        throw new AuraHandledException(msg);
+        throw rampError(msg);
     }
 
     /**
@@ -1385,6 +1438,15 @@ public with sharing class QuoteRampController {
      * segment's QuoteLineGroup.UnitPriceUplift (see linkSegmentGroupsToParent).
      */
     private static void applySegmentAttributesAcrossGroups(Id quoteId, List<QuoteLineGroup> orderedGroups, List<SegmentInput> segments) {
+        applySegmentAttributesAcrossGroups(quoteId, orderedGroups, segments, false);
+    }
+    private static void applySegmentAttributesAcrossGroups(
+        Id quoteId,
+        List<QuoteLineGroup> orderedGroups,
+        List<SegmentInput> segments,
+        Boolean clearSegmentOneUplift
+    ) {
+        Id firstGroupId = orderedGroups.isEmpty() ? null : orderedGroups[0].Id;
         Set<Id> allGroupIds = new Set<Id>();
         Map<Id, SegmentInput> segByGroupId = new Map<Id, SegmentInput>();
         for (Integer i = 0; i < orderedGroups.size(); i++) {
@@ -1409,7 +1471,7 @@ public with sharing class QuoteRampController {
         for (Id gId : allGroupIds) {
             SegmentInput seg = segByGroupId.get(gId);
             Boolean hasUpliftOrDiscount = seg != null && (seg.uplift != null || seg.discount != null);
-            if (hasUpliftOrDiscount || segTypeByGroupId.containsKey(gId)) {
+            if (hasUpliftOrDiscount || segTypeByGroupId.containsKey(gId) || (clearSegmentOneUplift == true && gId == firstGroupId)) {
                 relevantGroupIds.add(gId);
             }
         }
@@ -1453,6 +1515,8 @@ public with sharing class QuoteRampController {
                 if (!isOneTime && seg != null) {
                     if (seg.uplift != null) {
                         fieldParts.add('"UnitPriceUplift": ' + seg.uplift);
+                    } else if (clearSegmentOneUplift == true && gId == firstGroupId) {
+                        fieldParts.add('"UnitPriceUplift": null');
                     }
                     if (seg.discount != null) {
                         fieldParts.add('"Discount": ' + seg.discount);
@@ -1540,7 +1604,7 @@ public with sharing class QuoteRampController {
             }
         }
         if (emptyRamped > 0) {
-            throw new AuraHandledException(
+            throw rampError(
                 'This quote already has ' + emptyRamped +
                 ' empty ramp segment(s). Remove the existing ramp schedule before applying a new ramp.'
             );
@@ -1557,5 +1621,237 @@ public with sharing class QuoteRampController {
             Integer endIdx = Math.min(i + chunkSize, text.length());
             System.debug(label + ' [' + i + '-' + (endIdx - 1) + ']: ' + text.substring(i, endIdx));
         }
+    }
+
+    // ---------------------------------------------------------------------
+    // One-time bundle components: segment 1 only
+    // ---------------------------------------------------------------------
+
+    /**
+     * Lines in the given later segments that are one-time components of a bundle whose root is
+     * not one-time (one-time roots are already moved to the "One Time" group), plus their descendants.
+     */
+    @TestVisible
+    private static Set<Id> oneTimeComponentIdsToRemove(List<QuoteLineItem> lines, Set<Id> laterGroupIds) {
+        Map<Id, QuoteLineItem> byId = new Map<Id, QuoteLineItem>(lines);
+        Map<Id, List<Id>> childrenByParent = new Map<Id, List<Id>>();
+        for (QuoteLineItem l : lines) {
+            if (l.ParentQuoteLineItemId != null) {
+                if (!childrenByParent.containsKey(l.ParentQuoteLineItemId)) {
+                    childrenByParent.put(l.ParentQuoteLineItemId, new List<Id>());
+                }
+                childrenByParent.get(l.ParentQuoteLineItemId).add(l.Id);
+            }
+        }
+        Set<Id> out = new Set<Id>();
+        for (QuoteLineItem l : lines) {
+            if (!laterGroupIds.contains(l.QuoteLineGroupId) || l.SellingModelType != 'OneTime' || l.ParentQuoteLineItemId == null) {
+                continue;
+            }
+            QuoteLineItem root = l;
+            Integer guard = 0;
+            while (root.ParentQuoteLineItemId != null && byId.containsKey(root.ParentQuoteLineItemId) && guard++ < 20) {
+                root = byId.get(root.ParentQuoteLineItemId);
+            }
+            if (root.SellingModelType == 'OneTime') {
+                continue;
+            }
+            out.add(l.Id);
+            addDescendants(l.Id, childrenByParent, out);
+        }
+        return out;
+    }
+
+    private static void removeOneTimeComponentsFromLaterSegments(Id quoteId, List<QuoteLineGroup> ordered) {
+        if (ordered == null || ordered.size() < 2) {
+            return;
+        }
+        Set<Id> laterGroupIds = new Set<Id>();
+        for (Integer i = 1; i < ordered.size(); i++) {
+            laterGroupIds.add(ordered[i].Id);
+        }
+        List<QuoteLineItem> lines = [
+            SELECT Id, QuoteLineGroupId, SellingModelType, ParentQuoteLineItemId, Product2.Name
+            FROM QuoteLineItem
+            WHERE QuoteId = :quoteId
+        ];
+        Set<Id> toRemove = oneTimeComponentIdsToRemove(lines, laterGroupIds);
+        if (toRemove.isEmpty()) {
+            return;
+        }
+        throwIfNotOk(RevConnectCallout.postRev('sales-transaction/actions/place', buildDeleteProductsPayload(quoteId, new List<Id>(toRemove))));
+        Set<String> names = new Set<String>();
+        for (QuoteLineItem l : lines) {
+            if (toRemove.contains(l.Id) && l.Product2 != null) {
+                names.add(l.Product2.Name);
+            }
+        }
+        lastRemovedOneTimeComponents = new List<String>(names);
+        lastRemovedOneTimeComponents.sort();
+    }
+
+    @TestVisible
+    private static String buildDeleteProductsPayload(Id quoteId, List<Id> lineIds) {
+        List<String> records = new List<String>{ quotePatchAnchor(String.valueOf(quoteId)) };
+        for (Id lid : lineIds) {
+            records.add(recordJson('QuoteLineItem', 'DELETE', lid));
+        }
+        return rampActionPayload('DeleteProducts', 'deleteProducts', records);
+    }
+
+    @TestVisible
+    private static String buildDeleteSegmentPayload(Id quoteId, Id groupId, List<Id> lineIds) {
+        List<String> records = new List<String>{ quotePatchAnchor(String.valueOf(quoteId)), recordJson('QuoteLineGroup', 'DELETE', groupId) };
+        for (Id lid : lineIds) {
+            records.add(recordJson('QuoteLineItem', 'DELETE', lid));
+        }
+        return rampActionPayload('DeleteSegment', 'deleteSegment', records);
+    }
+
+    @TestVisible
+    private static String buildConvertToNonRampedPayload(Id quoteId, Id groupId) {
+        List<String> records = new List<String>{ quotePatchAnchor(String.valueOf(quoteId)), recordJson('QuoteLineGroup', 'PATCH', groupId) };
+        return rampActionPayload('ConvertToNonRampedGroup', 'convertGroup', records);
+    }
+
+    private static String recordJson(String type, String method, Id recordId) {
+        String rid = String.valueOf(recordId);
+        return '{ "referenceId": "' + rid + '", "record": { "attributes": { "type": "' + type + '", "method": "' + method
+            + '", "id": "' + rid + '" } } }';
+    }
+
+    private static String rampActionPayload(String action, String graphId, List<String> records) {
+        return '{"groupRampAction": "' + action + '", "pricingPref": "System", "graph": {"graphId": "' + graphId
+            + '", "records": [' + String.join(records, ',') + ']}}';
+    }
+
+    // ---------------------------------------------------------------------
+    // Rebuild an existing ramp (AI assistant only)
+    // ---------------------------------------------------------------------
+
+    public class RebuildResult {
+        public Integer removedSegments = 0;
+        public List<String> segmentOnlyProductsDropped = new List<String>();
+        public List<String> oneTimeComponentsKeptInSegmentOne = new List<String>();
+    }
+
+    /**
+     * Rebuilds the ramp on an already-ramped quote: deletes segments 2..N (with their lines),
+     * converts segment 1 back to a normal group, then runs the normal ramp from segment 1's lines.
+     * Segment 1 lines (quantities, discounts) are kept; products that exist only in later segments
+     * are dropped and reported. Not exposed to the Ramp Lines screen (users edit ramps directly there).
+     */
+    public static RebuildResult rebuildGroupRamp(Id quoteId, String segmentsJson, String additionalSegmentLinesJson) {
+        if (quoteId == null) {
+            throw rampError('Quote Id is required.');
+        }
+        assertQuoteAccess(quoteId);
+        RebuildResult result = new RebuildResult();
+        List<QuoteLineGroup> ramped = [
+            SELECT Id, Name
+            FROM QuoteLineGroup
+            WHERE QuoteId = :quoteId AND IsRamped = TRUE
+            ORDER BY SortOrder ASC NULLS LAST, Name
+        ];
+        if (ramped.isEmpty()) {
+            applyGroupRampInternal(quoteId, segmentsJson, additionalSegmentLinesJson, null, false);
+            result.oneTimeComponentsKeptInSegmentOne = lastRemovedOneTimeComponents;
+            return result;
+        }
+        Id segOneId = ramped[0].Id;
+        Map<Id, List<Id>> lineIdsByGroup = new Map<Id, List<Id>>();
+        Set<Id> segOneProducts = new Set<Id>();
+        Map<Id, String> laterProductNames = new Map<Id, String>();
+        for (QuoteLineItem l : [
+            SELECT Id, QuoteLineGroupId, Product2Id, Product2.Name
+            FROM QuoteLineItem
+            WHERE QuoteId = :quoteId AND QuoteLineGroupId IN :new Map<Id, QuoteLineGroup>(ramped).keySet()
+        ]) {
+            if (!lineIdsByGroup.containsKey(l.QuoteLineGroupId)) {
+                lineIdsByGroup.put(l.QuoteLineGroupId, new List<Id>());
+            }
+            lineIdsByGroup.get(l.QuoteLineGroupId).add(l.Id);
+            if (l.QuoteLineGroupId == segOneId) {
+                segOneProducts.add(l.Product2Id);
+            } else if (l.Product2 != null) {
+                laterProductNames.put(l.Product2Id, l.Product2.Name);
+            }
+        }
+        for (Id pid : laterProductNames.keySet()) {
+            if (!segOneProducts.contains(pid)) {
+                result.segmentOnlyProductsDropped.add(laterProductNames.get(pid));
+            }
+        }
+        result.segmentOnlyProductsDropped.sort();
+
+        // Delete later segments last-first, each with its lines (Revenue Cloud requires the lines in the request).
+        for (Integer i = ramped.size() - 1; i >= 1; i--) {
+            List<Id> lineIds = lineIdsByGroup.containsKey(ramped[i].Id) ? lineIdsByGroup.get(ramped[i].Id) : new List<Id>();
+            throwIfNotOk(RevConnectCallout.postRev('sales-transaction/actions/place', buildDeleteSegmentPayload(quoteId, ramped[i].Id, lineIds)));
+            result.removedSegments++;
+        }
+        throwIfNotOk(RevConnectCallout.postRev('sales-transaction/actions/place', buildConvertToNonRampedPayload(quoteId, segOneId)));
+
+        // Segment 1 lines keep the dates of the old ramp's first segment; reset them to the new first segment
+        // so the clones get continuous dates (stale end dates make the second clone fail).
+        List<SegmentInput> newSegments = parseSegments(segmentsJson);
+        if (!newSegments.isEmpty()) {
+            List<QuoteLineItem> segOneLines = [
+                SELECT Id, SellingModelType FROM QuoteLineItem WHERE QuoteId = :quoteId AND QuoteLineGroupId = :segOneId
+            ];
+            if (!segOneLines.isEmpty()) {
+                throwIfNotOk(RevConnectCallout.postRev('sales-transaction/actions/place',
+                    buildLineDatesPayload(quoteId, segOneLines, newSegments[0].startDate, newSegments[0].endDate)));
+            }
+        }
+
+        Set<Id> groupsBefore = new Map<Id, QuoteLineGroup>([SELECT Id FROM QuoteLineGroup WHERE QuoteId = :quoteId]).keySet();
+        applyGroupRampInternal(quoteId, segmentsJson, additionalSegmentLinesJson, segOneId, true);
+        result.oneTimeComponentsKeptInSegmentOne = lastRemovedOneTimeComponents;
+
+        // Plain DML after all callouts: remove groups left empty by the rebuild (e.g. the old "One Time" group).
+        deleteEmptyNonRampedGroups(quoteId, groupsBefore);
+        return result;
+    }
+
+    private static void deleteEmptyNonRampedGroups(Id quoteId, Set<Id> candidateIds) {
+        Set<Id> withLines = new Set<Id>();
+        for (QuoteLineItem l : [SELECT QuoteLineGroupId FROM QuoteLineItem WHERE QuoteId = :quoteId AND QuoteLineGroupId != NULL]) {
+            withLines.add(l.QuoteLineGroupId);
+        }
+        Set<Id> containers = new Set<Id>();
+        List<QuoteLineGroup> groups = [SELECT Id, IsRamped, ParentQuoteLineGroupId FROM QuoteLineGroup WHERE QuoteId = :quoteId];
+        for (QuoteLineGroup g : groups) {
+            if (g.ParentQuoteLineGroupId != null) {
+                containers.add(g.ParentQuoteLineGroupId);
+            }
+        }
+        List<QuoteLineGroup> toDelete = new List<QuoteLineGroup>();
+        for (QuoteLineGroup g : groups) {
+            if (candidateIds.contains(g.Id) && g.IsRamped != true && !withLines.contains(g.Id) && !containers.contains(g.Id)) {
+                toDelete.add(g);
+            }
+        }
+        if (!toDelete.isEmpty()) {
+            Database.delete(toDelete, false);
+        }
+    }
+
+    @TestVisible
+    private static String buildLineDatesPayload(Id quoteId, List<QuoteLineItem> lines, String startDate, String endDate) {
+        List<String> records = new List<String>{ quotePatchAnchor(String.valueOf(quoteId)) };
+        for (QuoteLineItem l : lines) {
+            String lid = String.valueOf(l.Id);
+            String fields = '"StartDate": "' + startDate + '"';
+            if (l.SellingModelType == 'OneTime') {
+                fields += ', "EndDate": null';
+            } else if (String.isNotBlank(endDate)) {
+                fields += ', "EndDate": "' + endDate + '"';
+            }
+            records.add('{ "referenceId": "' + lid + '", "record": { "attributes": { "type": "QuoteLineItem", "method": "PATCH", "id": "'
+                + lid + '" }, ' + fields + ' } }');
+        }
+        return '{"pricingPref": "Skip", "catalogRatesPref": "Skip", ' + buildConfigurationPrefJson()
+            + ', "graph": {"graphId": "resetSegmentOneDates", "records": [' + String.join(records, ',') + ']}}';
     }
 }

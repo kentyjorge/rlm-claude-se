@@ -15,7 +15,7 @@ Builds a quote clause library in a Revenue Cloud (RCA / Revenue Lifecycle Manage
 
 Optionally, the quote document's data mappers print the quote's clauses under a "Special Terms" section. That step is documented only and not built automatically.
 
-Worked example (Axonius demo, Nov 2026). Full text is in `clause-library.example.json`.
+Worked example (customer demo, Nov 2026). Full text is in `clause-library.example.json`.
 
 | Clause | Added to the quote when |
 |---|---|
@@ -41,7 +41,7 @@ Rules the automation follows:
 - **API version 68.0 or later** for the Apex and flows. QuoteClause isn't available to Apex on lower versions.
 - **Production org deploys** need `--test-level RunSpecifiedTests` with 75% or more coverage.
 - **Values to collect** (or reuse the worked example):
-  - `{{PREFIX}}`, a short code such as `AX`;
+  - `{{PREFIX}}`, a short code such as `QC`;
   - category label and developer name;
   - clause set name;
   - the clause list (name, description, text, rule);
@@ -54,15 +54,15 @@ Supporting files in this recipe:
 | File | Purpose |
 |---|---|
 | `clause-library.example.json` | Worked example: category, set, clause defaults, the 6 clauses with text and rules, quote fields |
-| `AX_Commercial_Terms.clauseCatgConfiguration-meta.xml` | Clause category metadata (no `<language>` element) |
+| `QC_Commercial_Terms.clauseCatgConfiguration-meta.xml` | Clause category metadata (no `<language>` element) |
 | `Quote.Include_Limitation_Clause__c.field-meta.xml`, `Quote.Auto_Renewal_Clause__c.field-meta.xml` | The two quote checkboxes |
-| `AX_Demo_Quote_Terms.permissionset-meta.xml` | Field access to the two checkboxes |
-| `AX_SyncQuoteClauses.cls` (+ meta) | Invocable clause rules (fail-safe, idempotent) |
-| `AX_SyncQuoteClausesTest.cls` (+ meta) | 4 tests, 98% coverage in the source org |
-| `AX_Quote_Clauses_On_Quote_Save.flow-meta.xml` | After-save Quote flow with an entry formula |
-| `AX_Quote_Clauses_On_Services_Line.flow-meta.xml` | After-create QuoteLineItem flow |
+| `QC_Quote_Terms.permissionset-meta.xml` | Field access to the two checkboxes |
+| `QC_SyncQuoteClauses.cls` (+ meta) | Invocable clause rules (fail-safe, idempotent) |
+| `QC_SyncQuoteClausesTest.cls` (+ meta) | 4 tests, 98% coverage in the source org |
+| `QC_Quote_Clauses_On_Quote_Save.flow-meta.xml` | After-save Quote flow with an entry formula |
+| `QC_Quote_Clauses_On_Services_Line.flow-meta.xml` | After-create QuoteLineItem flow |
 
-Rename the `AX_` prefix in file names, API names and labels to `{{PREFIX}}_` consistently before deploying, and edit the clause names and rules in the Apex class to match the clause list.
+Rename the `QC_` prefix in file names, API names and labels to `{{PREFIX}}_` consistently before deploying, and edit the clause names and rules in the Apex class to match the clause list.
 
 ## Preflight (read-only on the org)
 ```bash
@@ -99,7 +99,7 @@ Save it as `force-app/main/default/clauseCatgConfigurations/{{CATEGORY_DEV_NAME}
 sf project deploy start --source-dir force-app/main/default/clauseCatgConfigurations --target-org "$ORG" --wait 20
 sf data query --target-org "$ORG" -q "SELECT Id, MasterLabel FROM ClauseCatgConfiguration WHERE DeveloperName = '{{CATEGORY_DEV_NAME}}'" --use-tooling-api
 # record the Id -> {{CATEGORY_ID}} (prefix 0zM). DocumentClauseSet.Category takes the 15-CHARACTER form of this Id:
-# the 18-character Id is rejected as a bad picklist value (Keeper run, Dec 2026).
+# the 18-character Id is rejected as a bad picklist value (customer run, Dec 2026).
 ```
 
 ### Step 2: Create the clause set and clauses (Draft, then Active)
@@ -167,7 +167,7 @@ sf org assign permset --name {{PREFIX}}_Quote_Terms --target-org "$ORG" --on-beh
    Never overwrite a page someone else changed since your retrieve. Confirm with the user (AskUserQuestion) before redeploying the page or layout.
 
 ### Step 4: Deploy the clause rules (Apex)
-Flow can't read or write `QuoteClause`, so the rules live in an invocable Apex class that the flows call. Copy `AX_SyncQuoteClauses.cls` and its test, then rename them to `{{PREFIX}}_SyncQuoteClauses`. Edit only:
+Flow can't read or write `QuoteClause`, so the rules live in an invocable Apex class that the flows call. Copy `QC_SyncQuoteClauses.cls` and its test, then rename them to `{{PREFIX}}_SyncQuoteClauses`. Edit only:
 - the clause-name constants (`SEC`, `LOL`, `AR`, `PS`, `N30`, `N45`), which must match the clause names exactly, en dash included;
 - the `wanted` rules in `sync()`;
 - the checkbox and payment-terms field API names;

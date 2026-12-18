@@ -1,6 +1,6 @@
 # Advanced Approvals
 
-Revenue Management (formerly Revenue Cloud) v68.0 (Winter '27 / Release 264).
+Reference for MeshMesh. Revenue Management (formerly Revenue Cloud) v68.0 (Winter '27 / Release 264).
 Covers the platform approval feature (Flow Approval Processes), not the Salesforce CPQ / Advanced Approvals managed package.
 
 ## Core idea
@@ -178,3 +178,5 @@ Field-level requirements on `ApprovalSubmission` and `ApprovalWorkItem` are not 
 
 - `docs/salesforce/264/help/articles/ind.approvals_advanced_approvals.htm.md` and the `ind.approvals_*` articles under it
 - `docs/salesforce/264/release-notes/articles/release-notes.rn_advanced_approvals.htm.md` (`ApprovalDelegation`, work-item private sharing, delegation replacing user-record delegates)
+
+Source: adapted from Salesforce Revenue Cloud Base Foundations (bgaldino/rlm-base-dev, Apache 2.0): its advanced-approvals, product catalog and load-order (qb-pcm), and usage-setup material, Release 264. Paraphrased; see NOTICE.

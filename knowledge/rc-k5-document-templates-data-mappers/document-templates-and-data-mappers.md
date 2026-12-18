@@ -1,7 +1,7 @@
 # Document Templates and Data Mappers
 
-Revenue Cloud v68.0 (Winter '27 / Release 264).
-Source: unpackaged/post_docgen/, datasets/context_plans/DocGen/, docs/guides/docgen-setup.md, .cursor/skills/document-generation/.
+Reference for MeshMesh. Revenue Cloud v68.0 (Winter '27 / Release 264).
+Source: unpackaged/post_docgen/, datasets/context_plans/DocGen/, docs/guides/docgen-setup.md
 
 ## What this covers
 
@@ -16,13 +16,13 @@ If the tokens and the data shape disagree, there is no error. The token renders 
 | tokenMappingMethodType | Token source | Template field(s) | Templates in repo |
 |---|---|---|---|
 | OmniDataTransform | An Extract ODT and a Transform ODT | extractOmniDataTransformName, mapperOmniDataTransformName | RLM_QuoteProposal, RLM_Sales_Proposal_Document, RLM_InvoiceTemplate |
-| ContextService | A context definition and a context mapping | contextDefinitionName, contextMappingName | RLM_QuoteProposal_CS, CEC_Proposal_CS |
+| ContextService | A context definition and a context mapping | contextDefinitionName, contextMappingName | RLM_QuoteProposal_CS, Field_Proposal_CS |
 
 A template uses one approach. A ContextService template has no ODT names.
 
 ## Document templates
 
-Metadata lives in unpackaged/post_docgen/documentTemplates/. Each template is a pair: NAME_1.dt-meta.xml (metadata) and NAME_1.dt (binary). Exception: CEC_Proposal_CS_1 has no .dt. Its source docx is unpackaged/post_docgen/docx/CEC_Proposal_CS_1.docx.
+Metadata lives in unpackaged/post_docgen/documentTemplates/. Each template is a pair: NAME_1.dt-meta.xml (metadata) and NAME_1.dt (binary). Exception: Field_Proposal_CS_1 has no .dt. Its source docx is unpackaged/post_docgen/docx/Field_Proposal_CS_1.docx.
 
 | uniqueName | Approach | Usage type | Wired to | Status in repo |
 |---|---|---|---|---|
@@ -30,7 +30,7 @@ Metadata lives in unpackaged/post_docgen/documentTemplates/. Each template is a 
 | RLM_Sales_Proposal_Document_1 | ODT | Revenue_Lifecycle_Management | RLMQuoteProposalExtract / RLMQuoteProposalTransform | Active |
 | RLM_InvoiceTemplate_1 | ODT | Invoice | BillingDocumentGenerationGetInvoiceDetails / BillingDocumentGenerationTransformInvoiceDetails | Active |
 | RLM_QuoteProposal_CS_1 | Context Service | Revenue_Lifecycle_Management | RLM_QuoteDocGenContext / QuoteDocGenMapping | Active |
-| CEC_Proposal_CS_1 | Context Service | Revenue_Lifecycle_Management | RLM_QuoteDocGenContext / QuoteDocGenMapping | Draft, isActive false, no .dt binary yet |
+| Field_Proposal_CS_1 | Context Service | Revenue_Lifecycle_Management | RLM_QuoteDocGenContext / QuoteDocGenMapping | Draft, isActive false, no .dt binary yet |
 
 Common fields: type MicrosoftWord, fileExtension docx, documentGenerationMechanism ServerSide, tokenMappingType JSON, versionNumber 1.
 Org-wide settings: unpackaged/post_docgen/documentGenerationSettings/DocGen.documentGenerationSetting-meta.xml (server-side on, batch on, preview PDF, library DocgenDocumentTemplateLibrary).
@@ -40,7 +40,7 @@ Org-wide settings: unpackaged/post_docgen/documentGenerationSettings/DocGen.docu
 - {{Field}} for a scalar.
 - {{#Section}} ... {{/Section}} for a repeating section (for example Line).
 - {{IMG_name}} for a dynamic image. src must be a ContentDocument Id (069) with width and height.
-See .cursor/skills/document-generation/dynamic-images.md.
+See the dynamic-images notes.
 
 ## Data Mappers (OmniDataTransform)
 
@@ -76,6 +76,17 @@ All ODTs deploy with active false. The Transform's targetOutputFileName links it
 ### Naming
 
 Metadata uniqueName is NAME_1 (version suffix). The ODT Name field is alphanumeric only, so use camelCase (RLMQuoteExtractBasic).
+
+- **Verified upstream (Release 264):**
+  - Each document template references exactly **one Extract and one Transform** data mapper by name.
+  - **Set the template to Draft before** replacing its .docx or changing mapper names or the output file name, then reactivate it after the edit. Editing `TargetOutputFileName` or `MapperOmniDataTransformName` while it's active isn't allowed.
+  - **Generate a test document after every template or mapper change**; a successful save isn't proof.
+- **Mapper pitfalls that fail silently:**
+  - Extract `InputFieldName` uses colons (`Quote:Account:Name`), not dots.
+  - Every mapper item needs an `OutputObjectName`; null causes empty output.
+  - Duplicate object query items can make the whole Extract return nothing.
+  - Image tokens take a ContentDocument Id (`069…`), not a ContentVersion Id, and need both `width` and `height`.
+- Source: Revenue Cloud Base Foundations (Apache 2.0), document generation, reviewed 05fd64ac.
 
 ## Context Service approach (the Data Mapper alternative)
 
@@ -119,18 +130,18 @@ Line node:
 Do not put the runtime Context API body ({"inputData": ...}) in DocGenAdditionalInput.
 RequestText must include templateContentVersionId (the 068 Id of the template binary), or DGP returns INVALID_INPUT.
 
-## CEC proposal template
+## the Provider proposal template
 
-CEC_Proposal_CS_1 is the customer-specific proposal for the CEC guided quote demo (branch feature/cec-guided-quote). It reuses RLM_QuoteDocGenContext. Its docx tokens:
+Field_Proposal_CS_1 is the customer-specific proposal for a field-services guided quote demo (branch feature/field-guided-quote). It reuses RLM_QuoteDocGenContext. Its docx tokens:
 - Quote scalars: AccountName, BillingStreet/City/State/Country/Zip, ShippingStreet/City/State/Country/Zip, QuoteNumber, QuoteDate, ExpirationDate, OpportunityName, PreparedBy, Subtotal, Tax, GrandTotal, RTB_ScopeOfWork
 - Line section: ProductName, Quantity, NetUnitPrice, NetTotalPrice
-- Not in the context plan: CECResponsibilities, CustomerResponsibilities, SubResponsibilities, OtherResponsibilities, CompanyAddress, CompanyCity, CompanyState, CompanyZip, CompanyPhone, CompanyEmail. Until each is mapped (or removed from the docx) it renders blank.
+- Not in the context plan: ProviderResponsibilities, CustomerResponsibilities, SubResponsibilities, OtherResponsibilities, CompanyAddress, CompanyCity, CompanyState, CompanyZip, CompanyPhone, CompanyEmail. Until each is mapped (or removed from the docx) it renders blank.
 The three Quote fields it needed (RLM_Billing_Zip__c, RLM_Opportunity_Name__c, RLM_Prepared_By__c) are under unpackaged/post_docgen/objects/Quote/fields/ and granted read in the RLM_DocGen permission set.
 These changes are uncommitted as of 2026-11-06.
 
 ## Supporting metadata
 
-- Quote and QuoteLineItem formula fields that ODTs and mappings read: RLM_Seller_*__c, RLM_Account_Name__c, RLM_Sales_Rep_Name__c, RLM_ProductName__c, plus the three CEC fields above.
+- Quote and QuoteLineItem formula fields that ODTs and mappings read: RLM_Seller_*__c, RLM_Account_Name__c, RLM_Sales_Rep_Name__c, RLM_ProductName__c, plus the three the Provider fields above.
 - Apex: RLM_DocumentGenerationCreate, RLM_DocumentGenerationMerge, RLM_ReturnPDFDocument.
 - Flows: RLM_Quote_Doc_Gen_wAttachments (template picker), RLM_DocGen_Get_Product_Attachments.
 - LWC: rlmDocPreview, rlmDocStatusMonitor. Quick action: Quote.RLM_Create_Proposal.
@@ -155,7 +166,7 @@ Why the odd steps:
 - Templates always deploy inactive. Step 7 activates the highest version.
 - A batch deploy gives every template the same binary (first alphabetically). Step 8 uploads the right .dt for each.
 - The seed folder holds only the four Quote ODTs (the Basic and Proposal pairs). New ODTs that reference custom formula fields need a seed stub too.
-- Step 8 fixes only the .dt binaries in the repo. A template with no .dt (CEC_Proposal_CS_1) is not covered, so its binary must be uploaded another way.
+- Step 8 fixes only the .dt binaries in the repo. A template with no .dt (Field_Proposal_CS_1) is not covered, so its binary must be uploaded another way.
 
 ## Rules
 
@@ -179,6 +190,3 @@ Why the odd steps:
 ## Where to read more
 
 - docs/guides/docgen-setup.md: full setup and the per-template token lists.
-- .cursor/skills/document-generation/SKILL.md, data-mapper-authoring.md, extract-engine-reference.md, dynamic-images.md.
-- .cursor/skills/odt-authoring/SKILL.md: ODT structure and depth debugging.
-- .cursor/skills/context-service/SKILL.md: context definitions.

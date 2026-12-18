@@ -33,7 +33,7 @@ Moved out of SKILL.md to keep it short. Read on failure or for background.
 **Fix:** See Step 6. Don't rename mapper nodes the uploaded template uses; activate a new template version after changing mappers.
 
 ## Notes
-- **Product family on the line flow (Keeper run, Dec 2026):** some orgs have no `QuoteLineItem.RLM_Product_Family__c` formula field. Before deploying `{{PREFIX}}_Quote_Clauses_On_Services_Line`, check with `sf sobject describe -s QuoteLineItem`. If the field is missing, change the flow's two entry conditions from `$Record.RLM_Product_Family__c` to `$Record.Product2.Family`.
+- **Product family on the line flow (customer run, Dec 2026):** some orgs have no `QuoteLineItem.RLM_Product_Family__c` formula field. Before deploying `{{PREFIX}}_Quote_Clauses_On_Services_Line`, check with `sf sobject describe -s QuoteLineItem`. If the field is missing, change the flow's two entry conditions from `$Record.RLM_Product_Family__c` to `$Record.Product2.Family`.
 - **Printing on the quote document:** a quote document whose extract maps `QuoteClause` (Name, ClauseContent) prints the clauses with no template change. The RLM Quote Document Template: Clone, Rebrand & Test recipe's `Clause` section does this under "SPECIAL TERMS". Existing quotes pick up clauses the next time a driving field (payment terms or the clause checkboxes) changes.
 - **Rollback, in this order:**
   1. Deactivate the two flows.
@@ -44,4 +44,4 @@ Moved out of SKILL.md to keep it short. Read on failure or for background.
   6. Remove the permission set and the two fields.
 - **Related approvals.** In the source org, the Smart Approval process routes a quote to Legal when either clause checkbox is checked. Only the checkbox triggers Legal; a clause added by hand without the checkbox doesn't.
 - **Language.** Keep clause text in plain sentences and put the variable parts (days, months, hours) in the text itself. That makes clauses easy to review and keeps them terms-eligible.
-- **Source build.** Axonius demo org, November 2026. 6 clauses; 179 auto-added quote clauses at the time of capture; flows *AX Quote Clauses - On Quote Save* (v2) and *AX Quote Clauses - On Services Line* (v1).
+- **Source build.** customer demo org, November 2026. 6 clauses; 179 auto-added quote clauses at the time of capture; flows *QC Quote Clauses - On Quote Save* (v2) and *QC Quote Clauses - On Services Line* (v1).

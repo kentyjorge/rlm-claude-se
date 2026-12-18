@@ -1,8 +1,8 @@
 # CML Writing and Best Practices
 
-Revenue Cloud v68.0 (Winter '27 / Release 264).
+Reference for MeshMesh. Revenue Cloud v68.0 (Winter '27 / Release 264).
 
-Constraint Modeling Language (CML) is the text language the configurator's constraint engine runs. A model declares types, their variables and their relations, then states rules over them. The engine searches for a configuration that satisfies every rule. This doc covers how to write CML and how to keep the search fast and predictable. For deploying a model to an org, see `.cursor/skills/constraint-models/SKILL.md`.
+Constraint Modeling Language (CML) is the text language the configurator's constraint engine runs. A model declares types, their variables and their relations, then states rules over them. The engine searches for a configuration that satisfies every rule. This doc covers how to write CML and how to keep the search fast and predictable. For deploying a model to an org, see.
 
 ## The mental model
 
@@ -26,7 +26,7 @@ CML is declarative. You describe what must be true, not the steps to make it tru
 
 Comments are `//` and `/* */`.
 
-Example, from `scripts/cml/CecP3245Bundle.cml`:
+Example, from `scripts/cml/ConfigP3245Bundle.cml`:
 ```
 type AxisP3245V : LineItem {
     @(defaultValue = "Light")
@@ -183,6 +183,13 @@ Do not reference pricing fields such as `ListPrice` or `NetUnitPrice` in CML. It
 - Quote groups: a `@(virtual = true) type Quote` holds the transaction-scope relations. A `@(virtual = true, groupBy = SalesTransactionItemGroup) type QuoteGroup` gets one container per group value. Use `require` to write the group value. Hide, disable and recommend rules are not supported in groups.
 - On a virtual bundle (parent has no price), set one Product Selling Model Option on each required product to Default.
 
+## Deploying a change (Release 264)
+- The CML text is the artifact. Validate it against the product and association data you'll import with it before you import.
+- **Importing into an active version doesn't reach the solver.** Cycle the version (deactivate, then reactivate) through the constraint-version resource or the Constraint Builder buttons, and check `success` in each response. Don't toggle `ExpressionSetVersion.IsActive` by data update: it skips compilation, and a model deactivated that way can keep running.
+- The Metadata API moves only the definition shell, not the CML body or the constraint-object rows. Move those through the data and Tooling APIs, after the product data they reference.
+- Prove a change with a real configure on a test quote, not just a successful save.
+- Source: Revenue Cloud Base Foundations (Apache 2.0), constraint models, reviewed 05fd64ac.
+
 ## Debugging
 
 1. Turn on Apex debug logging with level FINE for ApexCode.
@@ -204,7 +211,7 @@ Do not reference pricing fields such as `ListPrice` or `NetUnitPrice` in CML. It
 
 ## Sources
 
-Salesforce Revenue Cloud Developer Guide, CML section (262.0 snapshot): `research/rc-api-docs/cml_*.md` (best practices, core concepts, logical constraints, proxy variables, message, preference, require, setdefault, exclude, hide/disable, annotations, quote group). CML User Guide 3.2 (PDF). Repo: `scripts/cml/CecP3245Bundle.cml`, `.cursor/skills/constraint-models/SKILL.md`.
+Salesforce Revenue Cloud Developer Guide, CML section (262.0 snapshot): `research/rc-api-docs/cml_*.md` (best practices, core concepts, logical constraints, proxy variables, message, preference, require, setdefault, exclude, hide/disable, annotations, quote group). CML User Guide 3.2 (PDF). Repo: `scripts/cml/ConfigP3245Bundle.cml`.
 
 ## Not verified here
 
@@ -212,9 +219,9 @@ The source docs are the Release 262 snapshot. Nothing here was re-run against a 
 
 ---
 
-## Field notes: Transmit MosaicBundle build (November 2026, Release 264 org)
+## Field notes: ExampleBundle build (November 2026, Release 264 org)
 
-Everything below was confirmed live while building and testing a message-only model (one Error and one Warning) on the "Mosaic Identity + Fraud Starter" bundle. Where it differs from the sections above, trust these notes for this org.
+Everything below was confirmed live while building and testing a message-only model (one Error and one Warning) on the "Starter Bundle" bundle. Where it differs from the sections above, trust these notes for this org.
 
 ### Opening the Constraint Builder
 
@@ -231,13 +238,13 @@ Everything below was confirmed live while building and testing a message-only mo
 ### Type and Port links (`ExpressionSetConstraintObj`)
 
 - Add Item → Product (one product at a time, even with "Import with Product Component Groups" on) creates only **Type** rows: `ConstraintModelTag` = CML type name, `ReferenceObjectId` = Product2 Id.
-- It did **not** create **Port** rows for the relations. Activation then fails with: `Model '<Name>' is invalid: Missing association for product(s) [SupportPlan] of relation supportplan and parent type MosaicIdentityFraudStarter`.
+- It did **not** create **Port** rows for the relations. Activation then fails with: `Model '<Name>' is invalid: Missing association for product(s) [SupportPlan] of relation supportplan and parent type StarterBundle`.
 - Fix: insert the Port rows yourself. `ConstraintModelTagType = 'Port'`, `ConstraintModelTag` = the relation name exactly as written in CML (for example `supportplan`), `ReferenceObjectId` = the bundle's `ProductRelatedComponent` Id (`0dS...`), `ExpressionSetId` = the 9QL ExpressionSet Id.
 - A Type row can also be inserted directly. That worked when adding a component the model had not been told about yet.
 
 ### `property allowMissingRelations = "true";` is required for partial models
 
-- If the CML declares only some of the bundle's components, the configurator fails on open with: `Unable to find a relation in type 'MosaicIdentityFraudStarter_0' for product 'Mosaic B2C CIAM' with referenceId '0dS...'. Please add relation within type.`
+- If the CML declares only some of the bundle's components, the configurator fails on open with: `Unable to find a relation in type 'StarterBundle_0' for product 'Core Platform' with referenceId '0dS...'. Please add relation within type.`
 - With the property set, the undeclared components load normally.
 
 ### `message()` syntax that works here
@@ -249,17 +256,17 @@ Everything below was confirmed live while building and testing a message-only mo
   ```
   @(configurable = false)
   boolean needsHigherSupport;
-  constraint(needsHigherSupport <-> (fraudmanagementservice[FraudManagementService] > 0 && supportplan[SupportPlan].Transmit_Support_Level == "Basic"));
-  message(needsHigherSupport, "When Fraud Management is selected, support level must be Standard or above.", "Error");
+  constraint(needsHigherSupport <-> (addonservice[AddOnService] > 0 && supportplan[SupportPlan].Support_Level == "Basic"));
+  message(needsHigherSupport, "When Add-On Service is selected, support level must be Standard or above.", "Error");
   ```
-- Reading a child's attribute from the parent type works: `supportplan[SupportPlan].Transmit_Support_Level == "Basic"`.
-- Testing a relation for absence works: `fraudmanagementservice[FraudManagementService] == 0`.
+- Reading a child's attribute from the parent type works: `supportplan[SupportPlan].Support_Level == "Basic"`.
+- Testing a relation for absence works: `addonservice[AddOnService] == 0`.
 
 ### Message behavior observed in the configurator
 
 - **Error**: red banner, the "Errors (1)" tab, and **Save & Exit is disabled** until the condition clears.
 - **Warning**: the "Warnings (1)" tab with a yellow icon, and **Save & Exit stays enabled**. A Warning did not block saving the configuration here.
-- Messages switch over live: adding Fraud Management cleared the DRS Warning and raised the Basic-support Error in the same update.
+- Messages switch over live: adding Add-On Service cleared the Analytics Core Warning and raised the Basic-support Error in the same update.
 - Using `message()` rather than `constraint()` for validation means the engine does not change the user's values. A defaulted attribute (Support Level = Basic) stays as is, and the rep sees the error.
 
 ### Editing in the CML editor
@@ -279,35 +286,35 @@ Everything below was confirmed live while building and testing a message-only mo
 - Changing a picklist default (Standard to Basic) by updating `AttributePicklistValue.IsDefault` on both values in **one** DML call returned `UNKNOWN_EXCEPTION`. Two separate updates worked: unset the old default first, then set the new one.
 - The configurator's default comes from the Product Attribute Definition. Update `AttributeDefinition.DefaultValue`, `ProductClassificationAttr.DefaultValue` and `ProductAttributeDefinition.DefaultValue` too, so every layer agrees.
 
-### Full working model (MosaicBundle V1, active and tested)
+### Full working model (ExampleBundle V1, active and tested)
 
 ```
 property allowMissingRelations = "true";
 type LineItem;
-type MosaicIdentityFraudStarter : LineItem {
-relation detectionresponsecore : DetectionResponseCore[0..1];
+type StarterBundle : LineItem {
+relation analyticscore : AnalyticsCore[0..1];
 relation supportplan : SupportPlan[0..1];
-relation fraudmanagementservice : FraudManagementService[0..1];
+relation addonservice : AddOnService[0..1];
 @(configurable = false)
 boolean needsHigherSupport;
-constraint(needsHigherSupport <-> (fraudmanagementservice[FraudManagementService] > 0 && supportplan[SupportPlan].Transmit_Support_Level == "Basic"));
-message(needsHigherSupport, "When Fraud Management is selected, support level must be Standard or above.", "Error");
+constraint(needsHigherSupport <-> (addonservice[AddOnService] > 0 && supportplan[SupportPlan].Support_Level == "Basic"));
+message(needsHigherSupport, "When Add-On Service is selected, support level must be Standard or above.", "Error");
 @(configurable = false)
-boolean suggestFraud;
-constraint(suggestFraud <-> (detectionresponsecore[DetectionResponseCore] > 0 && fraudmanagementservice[FraudManagementService] == 0));
-message(suggestFraud, "When Detection and Response Core is selected, it is suggested to include Fraud Management Services as well", "Warning");
+boolean suggestAddOn;
+constraint(suggestAddOn <-> (analyticscore[AnalyticsCore] > 0 && addonservice[AddOnService] == 0));
+message(suggestAddOn, "When Analytics Core is selected, it is suggested to include Add-On Services as well", "Warning");
 }
-type DetectionResponseCore : LineItem;
+type AnalyticsCore : LineItem;
 type SupportPlan : LineItem {
 @(defaultValue = "Basic")
-string Transmit_Support_Level = ["Basic", "Standard", "Advanced", "Premium"];
+string Support_Level = ["Basic", "Standard", "Advanced", "Premium"];
 }
-type FraudManagementService : LineItem {
+type AddOnService : LineItem {
 @(defaultValue = "Standard")
-string Transmit_Service_Level = ["Basic", "Standard", "Mission Critical"];
+string Service_Level = ["Basic", "Standard", "Mission Critical"];
 }
 ```
 
-Links for this model: 4 Type rows (the bundle, SupportPlan, FraudManagementService, DetectionResponseCore → Product2 Ids) and 3 Port rows (`supportplan`, `fraudmanagementservice`, `detectionresponsecore` → the bundle's ProductRelatedComponent Ids).
+Links for this model: 4 Type rows (the bundle, SupportPlan, AddOnService, AnalyticsCore → Product2 Ids) and 3 Port rows (`supportplan`, `addonservice`, `analyticscore` → the bundle's ProductRelatedComponent Ids).
 
-Test results on new quotes: a default bundle shows the DRS Warning only; adding Fraud Management clears the Warning and shows the Basic-support Error with Save & Exit disabled; switching Support to Standard clears the Error.
+Test results on new quotes: a default bundle shows the Analytics Core Warning only; adding Add-On Service clears the Warning and shows the Basic-support Error with Save & Exit disabled; switching Support to Standard clears the Error.

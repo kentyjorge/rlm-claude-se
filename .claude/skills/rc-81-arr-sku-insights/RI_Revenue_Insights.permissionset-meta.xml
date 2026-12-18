@@ -4,14 +4,14 @@
         <apexClass>RI_RevenueInsightsController</apexClass>
         <enabled>true</enabled>
     </classAccesses>
-    <description>Access to the Revenue Insights dashboard.</description>
+    <description>Access to the ARR &amp; SKU Insights dashboard.</description>
     <fieldPermissions>
         <editable>false</editable>
         <field>AssetAction.RI_Motion__c</field>
         <readable>true</readable>
     </fieldPermissions>
     <hasActivationRequired>false</hasActivationRequired>
-    <label>RI Revenue Insights</label>
+    <label>RI ARR &amp; SKU Insights</label>
     <tabSettings>
         <tab>RI_Revenue_Insights</tab>
         <visibility>Visible</visibility>

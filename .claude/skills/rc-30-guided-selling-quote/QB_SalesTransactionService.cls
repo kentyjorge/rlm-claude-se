@@ -1,5 +1,5 @@
 /**
- * In-org Place Sales Transaction for the QuantumBit Guided Quote (RC-30, demo-org variant).
+ * In-org Place Sales Transaction for the QuantumBit Guided Quote (RC-30, the source demo org variant).
  *
  * Takes the same request body the recipe sends to POST /connect/rev/sales-transaction/actions/place
  * (pricingPref, catalogRatesPref, configurationPref{configurationMethod, configurationOptions}, graph{graphId, records})

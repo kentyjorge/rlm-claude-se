@@ -6,7 +6,7 @@
 
 **Sources**
 - Help: `research/rc-help/ind.pricing_use_the_aggregate_price_element.md`, `ind.pricing_roll_up_pricing_using_the_aggregate_price_element.md`, `ind.pricing_add_aggregate_price_element.md`, `ind.pricing_map_context_tags_in_pricing_procedures.md`, `ind.pricing_map_line_item_limits.md`
-- Repo: `.cursor/skills/expression-sets/authoring-and-overlays.md` (sections "Step ordering" and "Dropping an overlay step leaves its context mapping inert"), `.cursor/skills/context-service/SKILL.md`, and the shipped procedure `force-app/main/default/expressionSetDefinition/RLM_DefaultPricingProcedure.expressionSetDefinition-meta.xml`
+- Repo: (sections "Step ordering" and "Dropping an overlay step leaves its context mapping inert"), and the shipped procedure `force-app/main/default/expressionSetDefinition/RLM_DefaultPricingProcedure.expressionSetDefinition-meta.xml`
 
 ---
 

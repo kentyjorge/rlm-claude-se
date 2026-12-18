@@ -102,6 +102,31 @@ for e in reg["entries"]:
         if kf and not (root / "knowledge" / kf).exists() and not (root / kf).exists():
             warn(f"registry {e['rcId']}: knowledge folder {kf} missing")
 
+# --- registry tools pairing (RC-K29): each rca_* tool has a playbook row, one owning recipe
+owners = {}
+for e in reg["entries"]:
+    for t in e.get("tools") or []:
+        n = t["name"]
+        if n in owners:
+            err(f"registry tool {n}: owned by both {owners[n]} and {e['rcId']}")
+        owners[n] = e["rcId"]
+        rows = t.get("playbookRows") or []
+        if not rows:
+            err(f"registry tool {n} ({e['rcId']}): no playbookRows")
+        for row in rows:
+            rp = root / row
+            if not rp.is_file():
+                err(f"registry tool {n}: playbook file {row} missing")
+            elif n not in rp.read_text():
+                err(f"registry tool {n}: no row mentioning it in {row}")
+        cls = t.get("class", "").split()[0]
+        if cls and not list((root / e["folder"]).rglob(cls + ".cls")):
+            warn(f"registry tool {n}: class {cls}.cls not found under {e['folder']}")
+for pb in (skills).rglob("playbook-*.md"):
+    for m in sorted(set(re.findall(r"\brca_\w+", pb.read_text()))):
+        if m not in owners:
+            warn(f"{rel(pb)}: tool {m} has no owning recipe in registry tools")
+
 # --- JSON, Python, stray .txt
 for f in root.rglob("*"):
     if ".git" in f.parts or "private" in f.parts or not f.is_file():

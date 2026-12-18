@@ -29,10 +29,10 @@ Revenue Cloud (RLM) demo-build recipes as Claude Code skills, subagents and a `/
 | Agent | Owns |
 |---|---|
 | A1 foundation | RC-10, RC-11 (G1) |
-| A2 catalog-pricing | RC-20–22; sole runner of pricing sync / index rebuild (G2, G2b, G2c) |
-| A3 quote-experience | RC-30–35, RC-50–52 |
-| A4 lifecycle | RC-01, RC-60–64, RC-80–83, storyline (G3) |
-| A5 deal-desk | RC-40, RC-41, RC-43 (G4) |
+| A2 catalog-pricing | RC-20–22, RC-23 (draft); sole runner of pricing sync / index rebuild (G2, G2b, G2c) |
+| A3 quote-experience | RC-30–36, RC-50–52 |
+| A4 lifecycle | RC-01, RC-60–64, RC-67, RC-84, RC-24 (usage rating run, after RC-67), RC-80–83, storyline (G3) |
+| A5 deal-desk | RC-40, RC-41, RC-42 (draft), RC-43 (G4) |
 
 Subagents cannot ask the user: they set their phase `blocked`, add a `requests[]` entry and end with `NEEDS: ...`; the orchestrator asks and re-dispatches.
 
@@ -40,6 +40,7 @@ Subagents cannot ask the user: they set their phase `blocked`, add a `requests[]
 
 - Skills, agents, command, ledger CLI, knowledge index and lints are in place. Run `python3 -I scripts/lint_skills.py`, `scripts/check_placeholders.py` and `tests/test_orchestrator_dry_run.py` after changes.
 - Undo sections are drafts (only RC-22's was run live). No recipe is verified on a live org yet: see `docs/verification.md`.
+- Library synced from the mesh source (RC-00 v2.9): see `docs/sync-from-mesh-mesh-rev.md` and `docs/sync-state.json` before syncing again.
 - Customer-specific material belongs in git-ignored `private/`.
 
 Do not mark a recipe verified without a live-org run.

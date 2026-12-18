@@ -9,7 +9,7 @@ apply  : retrieves fresh, backs up to backup/<timestamp>/, patches only what the
          (FlexiPages and flows at API 68.0; --dry-run = validate only), then re-runs check.
 Rules marked report-only (tabs, layout content, layout assignments) are never patched: the output says what to do.
 D-06 (pricing procedure rank = version) is record-based: apply backs the ranks up to backup/<timestamp>/expression-set-ranks.json first.
-Pass the org alias with --org (use "$ORG").
+Write the org alias literally; it is passed straight to the CLI.
 """
 import argparse, json, os, re, shutil, subprocess, sys, tempfile, time
 

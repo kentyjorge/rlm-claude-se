@@ -1,6 +1,6 @@
 # RC-K9 Knowledge · Assets & Lifecycle Data Model
 
-**Used by:** demo-a4 (RC-60, RC-61, RC-62, RC-00S storyline), orchestrator (DONE checks).
+**Used by:** A4 (RC-60, RC-61, RC-62, RC-00S storyline), A0 (DONE checks).
 **Read when:** building the quote → contract → order → asset chain, amending or renewing, or when assets, renewal terms or asset actions look wrong.
 **Revenue Cloud line:** RLM v68.0 (Winter '27 / Release 264).
 
@@ -87,6 +87,7 @@ A design-time bundle (`ProductRelatedComponent` Bundle/BundleComponent) becomes 
 - **Never use place for amend, renew or cancel** (RC-K10).
 - **`initiateAmendment`** (flow action, `/actions/standard/initiateAmendment`).
   - Inputs: `amendAssetIds`, `amendStartDate`, `quantityChange`, `amendOutputType` (Quote), `amendContractId`, `actionSubtype`.
+  - `amendContractId` is optional. Pass it only when every asset in `amendAssetIds` is linked to that contract (`AssetContractRelationship`, created when the contract comes from the quote, as in RC-60); otherwise the call fails with "Asset <id> doesn't belong to <contract id>". Without it, the amendment runs on the assets alone (verified Dec 18, 2026).
   - The account path omits the contract.
 - **`initiateRenewal`**.
   - Inputs: `renewAssetIds`, `renewOutputType`, `renewContractId`, `renewStartDate`, `renewEndDate`.

@@ -24,7 +24,7 @@ RC-50 builds one standard proposal template, **QB_Customer_Quote**, the same way
 | Custom customer demo | Stage 1, then Stage 2 with the customer's branding |
 | Org that already has QB_Customer_Quote | Stage 1 via path B or C (often "already current": nothing to deploy), then Stage 2 if needed |
 
-**Proven in** demo-org (Dec 14, 2026). The golden files are exported from there. The active template in that org is byte-identical to the approved Word file `QB_Customer_Quote (3).docx`, so that org needs no Stage 1 deploy. The mapping originated in `Customer_Quote` v3 in the reference org (`demo-org`); don't rebuild from there.
+**Proven in** the source demo org (Dec 14, 2026). The golden files are exported from there. The active template in that org is byte-identical to the approved Word file `QB_Customer_Quote (3).docx`, so that org needs no Stage 1 deploy. The mapping originated in `Customer_Quote` v3 in the older reference org; don't rebuild from there.
 
 ## Files in this recipe
 | File | What it is |
@@ -35,8 +35,8 @@ RC-50 builds one standard proposal template, **QB_Customer_Quote**, the same way
 | `golden-QB_Customer_Quote.dt-meta.xml` | Template settings: usage `Revenue_Lifecycle_Management`, mapping `OmniDataTransform` (JSON), server-side, Word output, mapper names |
 | `check_template.py` | Pre-deploy checks: placeholders in single Word runs, sections balanced, token list vs Word file (`--write-tokens` regenerates it), item counts, no disabled Transform items, no duplicate keys |
 | `brand_clone.py` | `clone` (Stage 2), `rekey` (Stage 1 path B), `newkeys` (path A) |
-| `brand.example.json` | Stage 2 input example (Keeper values) |
-| `example-*`, `doc-spec.example.json` | Keeper outputs from the earlier cross-org flow (appendix), kept for reference |
+| `brand.example.json` | Stage 2 input example (fictional "Acme Corp" values) |
+| `doc-spec.example.json` | Input example for the earlier cross-org flow (appendix), with placeholder values |
 
 ## Prerequisites
 - A Salesforce org connection (System Administrator) with Revenue Cloud / RLM, Document Generation and the standard OmniStudio runtime. Alias: `$ORG`.
@@ -100,7 +100,7 @@ printf '{"packageDirectories":[{"path":"force-app","default":true}],"sourceApiVe
 cp <recipe>/golden-QB_Customer_Quote.docx $D/documentTemplates/QB_Customer_Quote_1.dt
 cp <recipe>/golden-QB_Customer_Quote.dt-meta.xml $D/documentTemplates/QB_Customer_Quote_1.dt-meta.xml   # then set <uniqueName>QB_Customer_Quote_1</uniqueName>, <versionNumber>1</versionNumber>
 ```
-- **Path A:** `python3 -I brand_clone.py newkeys <recipe>/golden-QBCustomerQuoteExtract_1.rpt-meta.xml $D/omniDataTransforms/QBCustomerQuoteExtract_1.rpt-meta.xml`, and the same for the Transform. The source record Ids on the items can stay; a fresh org tolerates them (proven in the Keeper run).
+- **Path A:** `python3 -I brand_clone.py newkeys <recipe>/golden-QBCustomerQuoteExtract_1.rpt-meta.xml $D/omniDataTransforms/QBCustomerQuoteExtract_1.rpt-meta.xml`, and the same for the Transform. The source record Ids on the items can stay; a fresh org tolerates them (proven in a customer-brand run).
 - **Path B:** `python3 -I brand_clone.py rekey <golden> current/<same mapper> $D/omniDataTransforms/<same file>` for each mapper. It gives each item the target item's record Id (matched by field, formula and sequence), new global keys, and keeps the target's header settings (output file name, security flag). Items without a match lose their Id and are created.
 - **Path C:** only the `.dt` and its meta. Keep the existing version's `uniqueName` pattern; the deploy creates version N+1.
 
@@ -143,7 +143,7 @@ Generation, polling and the PDF download are in Appendix A, Step 8. Check:
 - e-sign markers present;
 - no raw `{{…}}` left.
 
-Reference results (demo-org):
+Reference results (source demo org):
 
 | Quote | Result |
 |---|---|
@@ -155,7 +155,7 @@ In an RC-00 run, use the storyline quotes instead (Coralbay for a, a partner quo
 ## Stage 2: customer-branded copy (optional)
 
 ### Step 5: Inputs
-Customer prefix (e.g. `KP`); a wide PNG logo with a transparent background; brand colours (primary/dark, accent, optional light); seller details (company, tagline, address, business number); optional replacement Terms and Definitions text. Take them from the brief, or from the customer's website **confirmed with the user** before use.
+Customer prefix (e.g. `AC`); a wide PNG logo with a transparent background; brand colours (primary/dark, accent, optional light); seller details (company, tagline, address, business number); optional replacement Terms and Definitions text. Take them from the brief, or from the customer's website **confirmed with the user** before use.
 
 ### Step 6: Clone
 Retrieve the **active** QB_Customer_Quote and both QB mappers from the same org (Stage 1 output), or use the golden files directly when Stage 1 deployed them unchanged. Point `brand.json` at them (see `brand.example.json`), then:
@@ -185,7 +185,7 @@ Colours are replaced case-insensitively, with or without `#`, in the body, heade
 ```bash
 python3 -I check_template.py force-app/main/default/documentTemplates/<PFX>_Customer_Quote_1.dt --meta …dt-meta.xml --extract …<PFX>CustomerQuoteExtract_1.rpt-meta.xml --transform …<PFX>CustomerQuoteTransform_1.rpt-meta.xml --expect-extract 70 --expect-transform 68
 ```
-Then deploy and activate as in Step 3 (path A, new names). Confirm **both** QB_Customer_Quote and `<PFX>_Customer_Quote` appear in Create Proposal, and run the two-quote test on the customer template. Validated end to end with a throwaway prefix in demo-org (validate-only deploy, Dec 2026).
+Then deploy and activate as in Step 3 (path A, new names). Confirm **both** QB_Customer_Quote and `<PFX>_Customer_Quote` appear in Create Proposal, and run the two-quote test on the customer template. Validated end to end with a throwaway prefix in the source demo org (validate-only deploy, Dec 2026).
 
 ## Known gotchas
 | Issue | Handling |
@@ -201,6 +201,17 @@ Then deploy and activate as in Step 3 (path A, new names). Confirm **both** QB_C
 | Negative discount on uplift or ramp quotes | Comes from Quote Discount; present it as is |
 | PDF download for review | Base64 through Apex debug output (Appendix A, Step 8.3); a direct download is blocked |
 | Shipped RLM templates use different, often inactive mappers | Not used by v3. If you must brand a shipped template, read its mapper names from the template (Appendix A, Step 0b) |
+
+- **Verified upstream (Release 264):**
+  - Each document template references exactly **one Extract and one Transform** data mapper by name.
+  - **Set the template to Draft before** replacing its .docx or changing mapper names or the output file name, then reactivate it after the edit. Editing `TargetOutputFileName` or `MapperOmniDataTransformName` while it's active isn't allowed.
+  - **Generate a test document after every template or mapper change**; a successful save isn't proof.
+- **Mapper pitfalls that fail silently:**
+  - Extract `InputFieldName` uses colons (`Quote:Account:Name`), not dots.
+  - Every mapper item needs an `OutputObjectName`; null causes empty output.
+  - Duplicate object query items can make the whole Extract return nothing.
+  - Image tokens take a ContentDocument Id (`069…`), not a ContentVersion Id, and need both `width` and `height`.
+- Source: Revenue Cloud Base Foundations (Apache 2.0), document generation, reviewed 05fd64ac.
 
 ## Verify
 - `check_template.py` passes on what you deployed.

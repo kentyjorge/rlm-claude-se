@@ -24,4 +24,10 @@ On-demand reference docs. Read one only when its "Read when" fits; skills and ag
 | K16 | `rc-k16-usage-products-setup/` | Design-time setup of usage (metered) products | usage-consumption |
 | K17 | `rc-k17-recurring-rev-package/` | ARR/TCV/multi-year revenue fields on a quote (RRV_ package) | |
 | K18 | `rc-k18-account-asset-portfolio/` | Account-level asset timeline (alm-account package) | |
-| K19 | `rc-k19-usage-product-setup-guide/` | Step-by-step design-time setup of one metered product (meters, grants, rates) with `sf` queries to verify | usage-consumption |
+| K19 | `rc-k19-billing/` | Billing setup decisions and operations: billing schedules, invoices, credit memos, payments | billing-setup, billing-operations |
+| K20 | `rc-k20-usage-rating/` | Usage pipeline, rating, rate cards, reading usage numbers correctly | usage-consumption, rate-management |
+| K21 | `rc-k21-asset-lifecycle-in-depth/` | Amend, cancel, renew, swap in depth; asset state periods | asset-lifecycle-changes, renewal-asset-creation |
+| K29 | `rc-k29-ai-tools-and-playbooks/` | Adding or changing AI-client tools (MCP or Agentforce actions) and the playbooks that drive them | mcp-integration |
+| K30 | `rc-k30-usage-product-setup-guide/` | Step-by-step design-time setup of one metered product (meters, grants, rates) with `sf` queries to verify | usage-consumption |
+
+Ids follow the mesh knowledge numbering (K19-K21, K29 are authoritative there). K30 was formerly K19 in this repo; it is kept as a separate how-to because K16 and K20 cover the concepts but not this ordered walkthrough.

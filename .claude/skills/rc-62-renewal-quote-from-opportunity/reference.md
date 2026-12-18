@@ -38,6 +38,8 @@ The error screen shows the platform message from `initiateRenewal`. Common cause
 The quote exists, but setting OpportunityId failed, usually because of a validation rule or automation on Quote. The error screen links to the quote. Set its Opportunity by hand, then fix the rule.
 
 ## Version history
+**v2.1 (15 Dec 2026):** renewal quotes get a real name, "<Opportunity> - Renewal <start date>", instead of the platform default "Renewal Quote". The RC-60 Close Won quote picker shows quote names, so several renewals had looked identical. Added `Get_Renewal_Quote` and `fx_Renewal_Quote_Name`; `Update_Quote_Fields` sets `Name`. The flow file and `gen_flow.py` both carry the change. Validate-only deploy passed in the source demo org; not deployed live.
+
 **v2 (11 Dec 2026), the version in this recipe.** Hardening of the original flow:
 
 | # | v1 behavior | v2 change |
@@ -51,6 +53,12 @@ The quote exists, but setting OpportunityId failed, usually because of a validat
 | 7 | Screens said "renewal order" | Wording corrected to "renewal quote"; the table shows Renewal Term and Unit |
 
 **v1** is the version in the recipe "RLM Renewals, Amendment Upsell & Quote Date Sync".
+
+## Verified upstream (Release 264)
+- **Price the renewal quote before ordering, and never reprice it after the order is activated.** Upstream tests saw renewal totals drop to 0 after a post-activation Force reprice.
+- Renewal lines keep their unit price on `QuoteLineDetail` rows; the parent `QuoteLineItem.UnitPrice` is null. One-time lines have no term and don't come back on a renewal. Term Defined bundles renew in place. Evergreen components return as No Change at quantity 0.
+- **Read-back:** `sf data query -o "$ORG" -q "SELECT Id, GrandTotal FROM Quote WHERE Id = '<RENEWAL_QUOTE_ID>'"` (record it before ordering), plus the `QuoteLineDetail` query from RC-61.
+- Source: Revenue Cloud Base Foundations (Apache 2.0), asset lifecycle changes, reviewed 05fd64ac.
 
 ## Notes
 - `initiateRenewal` uses the asset's current state and the org's renewal pricing settings. Uplift and price-revision behavior is configured separately and is outside this recipe.

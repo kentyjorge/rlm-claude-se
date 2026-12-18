@@ -71,7 +71,7 @@ INDUSTRY_RULES = [
     (('logistics', 'distribution', 'freight', 'transport', 'shipping'), 'Transportation'),
     (('hotel', 'resort', 'recreation', 'hospitality'), 'Hospitality'),
     (('foods', 'food', 'beverage', 'cola', 'farms', 'farm'), 'Food & Beverage'),
-    (('manufacturing', 'industries', 'works', 'steel', 'masonite'), 'Manufacturing'),
+    (('manufacturing', 'industries', 'works', 'steel', 'doorcraft'), 'Manufacturing'),
     (('services', 'consulting', 'advisors', 'partners llp'), 'Consulting'),
     (('tech', 'systems', 'digital', 'software', 'cloud', 'data', 'solutions', 'partner', 'reseller',
       'distributor', 'networks', 'labs'), 'Technology'),

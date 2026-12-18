@@ -5,6 +5,8 @@ description: "Use when deploying the three Revenue Cloud Lightning dashboards pl
 
 # RC-80 Analytics · Revenue Dashboards
 
+> **Standard set:** part of the RC-00 Standard set. Owned by **A4**, Wave 3, **after the storyline**: once the storyline orders, renewals and amendments exist, run the recalculation (the tab's refresh button or the "Recalculate Revenue Insights" action), wait for the batch in Setup › Apex Jobs, then refresh the dashboard. Renumbered from "RC-70" (RC-70 stays the Admin Demo Call Guide). Not to be confused with **RC-81 ARR & SKU Insights** (`RI_` prefix), a lighter single-tab view; RC-80 owns the `Revenue_Insights` report folder and the `Revenue_Insights_Dashboards` dashboard folder.
+
 ## Overview
 Deploys three Lightning reporting dashboards for a Revenue Cloud (Revenue Lifecycle Management) org. It adds the standard reports and a Salesforce dashboard behind them, the ARR calculation engine they read, and a small **Revenue Reporting** app that holds them all.
 
@@ -49,7 +51,7 @@ Screenshots: `revenue-insights.png`, `revenue-insights-year-by-year.png`, `acv-i
 | File | Purpose |
 |---|---|
 | `revenue-dashboards-source.json` | **The complete deployable project** in one file: 142 source files (fields, Apex, LWC, flows, pages, tabs, app, permission set, report types, reports, dashboard, manifest, scripts and README). Includes a SHA-256 checksum. |
-| `unpack.py` | Rename to `unpack.py`. Rebuilds the project folder from the bundle and checks the checksum. |
+| `unpack.py` | Rebuilds the project folder from the bundle and checks the checksum. Shared with RC-82 (reads both bundle layouts). |
 | `deploy.sh` | Copy of the deploy script inside the bundle, for reading. It deploys in dependency order, assigns the permission set, schedules the nightly job and runs the first recalculation. |
 | `package.xml` | Manifest of the 105 components |
 | `RRV_RevenueMovementService.cls` | Readable copy: nightly classification batch |
@@ -98,9 +100,8 @@ sf data query --target-org "$ORG" -q "SELECT CategoryEnum, COUNT(Id) FROM AssetA
 
 ### Step 2: Unpack the bundle
 ```bash
-mv unpack.py unpack.py
-python3 unpack.py revenue-dashboards-source.json ./revenue-reporting
-# Expect: "Wrote 142 files" and "Checksum OK"
+python3 -I unpack.py revenue-dashboards-source.json ./revenue-reporting
+# Expect: "Wrote 142 files" and "Checksum OK" (v2.1 bundle: SHA-256 8c90911e…, ConstraintNodeStatus column removed)
 cd revenue-reporting
 ```
 The project is a ready-to-push Salesforce DX repo (README, manifest, scripts, `.gitignore`, `.forceignore`).
@@ -109,7 +110,7 @@ The project is a ready-to-push Salesforce DX repo (README, manifest, scripts, `.
 ```bash
 bash scripts/deploy.sh "$ORG" --validate
 ```
-This check-only deploy runs the 3 Apex test classes (15 tests). In the source org, all passed with coverage of 100%, 89% and 100%.
+This check-only deploy runs the 3 Apex test classes (15 tests). In the source demo org, all passed; coverage was 100% (`RRV_RevenueInsightsController`), 89% (`RRV_RevenueMovementService`) and **83%** (`UsageRevenueDashboardController`, which showed 100% in the source org). Check-only deploys can report "tests 0" in trial orgs; run the tests explicitly after the deploy. A single check-only pass over everything reports any report error as a dashboard error ("no Report named …"); if that happens, use the staged validate in [reference.md](reference.md).
 
 ### Step 4: Deploy
 ```bash
@@ -125,7 +126,11 @@ The script runs in this order:
 7. Report folder and reports
 8. Dashboard folder and dashboard
 
-It then assigns the permission set to the deploying user, schedules the nightly 2:00 AM job and runs the first recalculation. If you can't run bash, follow the same order with `sf project deploy start --source-dir ...` for each folder.
+It then assigns the permission set to the deploying user, schedules the nightly 2:00 AM job and runs the first recalculation. If you can't run bash, follow the same order by hand (8-step table in [reference.md](reference.md)). Run the tests after the deploy:
+```bash
+sf apex run test --target-org "$ORG" -n RRV_RevenueMovementServiceTest -n RRV_RevenueInsightsControllerTest -n UsageRevenueDashboardControllerTest -c -r human -w 15
+```
+Expect 15 passing. The nightly "2:00 AM" job runs in the **running user's** time zone (the source demo org admin was UTC+5:30, so NextFireTime showed 20:30 UTC).
 
 ### Step 5: Post-deploy
 1. **Assign access** to other users:
@@ -133,9 +138,9 @@ It then assigns the permission set to the deploying user, schedules the nightly 
    sf org assign permset --name RRV_Revenue_Insights --target-org "$ORG" --on-behalf-of {{USERNAME}}
    ```
 2. **Open the Revenue Reporting app,** or add the three tabs to an existing app (App Manager › Edit › Navigation Items).
-3. **Refresh the dashboard** (Revenue Insights Dashboards › Revenue Insights › Refresh) once the recalculation batch finishes (Setup › Apex Jobs).
+3. **Refresh the dashboard** (Revenue Insights Dashboards › Revenue Insights › Refresh) once the recalculation batch finishes (Setup › Apex Jobs). By API: `sf api request rest "/services/data/v$API_VERSION/analytics/dashboards/<id>" --method PUT --body '{}' --target-org "$ORG"` (an empty PUT is rejected).
 4. **Optional:** add the **Run ACV Calcs** action to the Quote page for manual ARR recalculation. Quote ARR also recalculates automatically after each reprice.
-5. **Calculate ARR on existing quotes.** The ARR flows run when a quote reprices, so older quotes need a reprice or Run ACV Calcs before they show in ACV Insights and the forecast.
+5. **Calculate ARR on existing quotes.** The ARR flows run when a quote reprices, so older quotes need a reprice or Run ACV Calcs before they show in ACV Insights and the forecast. Ask the user (AskUserQuestion) before repricing existing quotes.
 
 ## How the numbers are calculated
 

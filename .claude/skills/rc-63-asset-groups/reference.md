@@ -30,8 +30,14 @@ Moved out of SKILL.md to keep it short. Read on failure or for background.
 ### Issue: Refresh tooling clears quote groups and lines
 **Note:** delete the old groups before re-running the amend. Kept groups can leave the platform referencing a stale group Id ("Invalid or missing" errors). The replay recreates them from the keys.
 
+## Verified upstream (Release 264)
+- **Read attributes as well as prices after every amendment.** Upstream saw a quantity change on an amendment line, placed with rules on, reset the line's attributes to their CML defaults. The likely cause is a missing **configurator node status** on the source asset's action-source rows. With the node status present, answers held across repeated amendments and a renewal. After each activation in a multi-step demo, read the root asset's latest action-source rows.
+- **Constraints apply to amendments.** A rule can remove a line silently, a swap can add a required line dated today, and a Force edit can flip untouched lines to Amend. Read every line's quantity change, dates and `QuoteAction.Type`, not just the total.
+- **Read-back:** `sf data query -o "$ORG" -q "SELECT Id, Product2.Name, Quantity, StartDate, EndDate FROM QuoteLineItem WHERE QuoteId = '<AMEND_QUOTE_ID>'"`, then compare each line's attributes (`QuoteLineItemAttribute`) with the source asset's attributes.
+- Source: Revenue Cloud Base Foundations (Apache 2.0), asset lifecycle changes, reviewed 05fd64ac.
+
 ## Notes
-- **Worked example:** the Customer demo org. Groups are sets of apartment properties; 72 asset groups, with `Asset.Asset_Group__c` on all 904 assets.
+- **Worked example:** a customer demo org. Groups are sets of apartment properties; 72 asset groups, with `Asset.Asset_Group__c` on all 904 assets.
 - **Companion recipe:** "RLM Amend Contract: All Assets or Selected Asset Groups" uses `Asset_Group__c` to let reps amend only some groups.
 - **Related recipe:** "RLM Quote Group Workspace (Groups, Linked Records, Line Editor)" covers grouping on the quote and linking related records to groups.
 - Everything runs without sharing, because it mirrors data the user already created during system processes (assetization, amend). All entry points are bulkified and idempotent.

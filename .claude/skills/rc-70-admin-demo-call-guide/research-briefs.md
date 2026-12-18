@@ -2,14 +2,14 @@
 
 Replace the placeholders before sending. Every brief is **read-only**: the agent must not deploy, insert, update or delete anything in the org, and may only write files under its own output folder. Run A, B and C in parallel as background agents, and do D yourself while they run.
 
-Placeholders: `{{ORG_ALIAS}}`, `{{CUSTOMER}}`, `{{CATALOG_ID}}` (if known), `{{OUT_DIR}}` (e.g. `.demo/demo-research`), `{{CUSTOM_CODE_DIRS}}` (local folders holding the customer's custom Apex/LWC source, read-only), `{{QUOTE_FLEXIPAGE}}`.
+Placeholders: `$ORG`, `{{CUSTOMER}}`, `{{CATALOG_ID}}` (if known), `{{OUT_DIR}}` (e.g. `/workspace/<you>/demo-research`), `{{CUSTOM_CODE_DIRS}}` (local folders holding the customer's custom Apex/LWC source, read-only), `{{QUOTE_FLEXIPAGE}}`.
 
 ---
 
 ## Brief A: Catalog, pricing and custom objects
 
 ```
-READ-ONLY research in a Salesforce Revenue Cloud (RLM) org, alias {{ORG_ALIAS}} (sf CLI pre-authenticated; pass --target-org {{ORG_ALIAS}}). Do NOT change anything in the org. Write files only under {{OUT_DIR}}/config/.
+READ-ONLY research in a Salesforce Revenue Cloud (RLM) org, alias $ORG (sf CLI pre-authenticated; pass --target-org $ORG). Do NOT change anything in the org. Write files only under {{OUT_DIR}}/config/.
 
 Goal: inventory the product catalog and pricing configuration for an admin demo guide for "{{CUSTOMER}}". Pick good demo examples. Use SOQL (sf data query; --use-tooling-api for metadata objects) and describe calls. Use python3 for JSON parsing (jq may not be installed). Report:
 1. Catalogs: ProductCatalog (Name, Code, CatalogType, EffectiveStartDate/EndDate, NumberOfCategories). Identify the customer's catalog ({{CATALOG_ID}} if known).
@@ -27,7 +27,7 @@ Return a concise structured summary (<= 1000 words) with exact API names, Ids fo
 ## Brief B: Amendment, renewal and asset lifecycle
 
 ```
-READ-ONLY research in a Salesforce Revenue Cloud (RLM) org, alias {{ORG_ALIAS}} (pass --target-org {{ORG_ALIAS}}). Do NOT change the org, and do NOT edit files outside {{OUT_DIR}}/lifecycle/. Folders {{CUSTOM_CODE_DIRS}} are read-only.
+READ-ONLY research in a Salesforce Revenue Cloud (RLM) org, alias $ORG (pass --target-org $ORG). Do NOT change the org, and do NOT edit files outside {{OUT_DIR}}/lifecycle/. Folders {{CUSTOM_CODE_DIRS}} are read-only.
 
 Goal: document the asset creation, amendment, renewal and asset-update lifecycle as built in this org. For each component give: API name, type/trigger, actionCalls (actionType + actionName, Apex class names), subflows, and the underlying Revenue Cloud standard action / API (initiateAmendment, initiateRenewal, initiateCancellation, createOrdersFromQuote, createContract, submitOrder, createOrUpdateAssetFromOrder, getRenewableAssetsSummary, syncQuoteOpportunity, refreshDecisionTable, Place Sales Transaction, platform event CreateAssetOrderEvent, etc.).
 
@@ -43,7 +43,7 @@ Return a concise structured summary (<= 900 words) organized as: (1) Asset creat
 ## Brief C: Browse Catalog / Product Discovery
 
 ```
-READ-ONLY research in a Salesforce Revenue Cloud (RLM) org, alias {{ORG_ALIAS}}. Do NOT change the org. Write files only under {{OUT_DIR}}/browse/.
+READ-ONLY research in a Salesforce Revenue Cloud (RLM) org, alias $ORG. Do NOT change the org. Write files only under {{OUT_DIR}}/browse/.
 
 Goal: explain what happens when a user clicks the standard BrowseCatalog action on a Quote (Dynamic Actions on FlexiPage {{QUOTE_FLEXIPAGE}}), and any custom product-browse flow.
 1. Retrieve Settings (try -m "Settings:ProductDiscovery" -m "Settings:RevenueManagement" -m "Settings:IndustriesPricing" -m "Settings:ProductConfigurator"; if a name fails, list Settings members). Report discoverProductsFlowNameOrgValue, prodDiscDefaultCatalogOrgValue, the browse context definition, discovery pricing and qualification procedures, guided selling / constraint flags.
@@ -71,7 +71,7 @@ grep -n "@AuraEnabled" -A1 <controller>.cls | grep static
 grep -n "flow-api-name\|lightning-flow\|import .* from 'c/" <lwc dir>/<component>/*
 
 # 5. Check which version is deployed (local copies may differ between people)
-sf data query --use-tooling-api --target-org {{ORG_ALIAS}} -q "SELECT Name, LastModifiedDate FROM ApexClass WHERE Name IN ('<class1>','<class2>')"
+sf data query --use-tooling-api --target-org $ORG -q "SELECT Name, LastModifiedDate FROM ApexClass WHERE Name IN ('<class1>','<class2>')"
 ```
 
-Produce a table with these columns: UI action → Apex method → pricing preference (Force/Skip/System) → configuration (Force/Skip). Check every row against the code. Some actions use a different API than the rest; for example, in the Customer org Clone Group called the REST Clone Sales Transaction API through a named credential.
+Produce a table with these columns: UI action → Apex method → pricing preference (Force/Skip/System) → configuration (Force/Skip). Check every row against the code. Some actions use a different API than the rest; for example, in one demo org Clone Group called the REST Clone Sales Transaction API through a named credential.

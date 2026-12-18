@@ -1,6 +1,6 @@
 # Generic "explain approvals" example
 
-This is how an agent (Slackbot, Claude, Agentforce or any MCP client) explains approvals **dynamically**, from what the approval process says, without approval rules hard-coded in Apex.
+This is how an agent (Slackbot, Agentforce or any MCP client) explains approvals **dynamically**, from what the approval process says, without approval rules hard-coded in Apex.
 
 ## The idea
 1. **Who:** the Preview Approval API tells you which steps the active approval process would trigger and who approves each one (chain, step, condition name, approver).
@@ -50,7 +50,7 @@ All Level 1 approvals run in parallel; any rejection rejects the quote.
     { "product": "Cyber Assets with Advanced Support, Tier B", "code": "AX-CA-B", "discountPercent": 20.00, "totalPrice": 109200.00 },
     { "product": "Cyber Assets with Advanced Support, Tier B", "code": "AX-CA-B", "discountPercent": 20.00, "totalPrice": 104000.00 },
     { "product": "Cyber Assets with Advanced Support, Tier B", "code": "AX-CA-B", "discountPercent": 20.00, "totalPrice": 109200.00 },
-    { "product": "Axonius Asset Cloud", "code": "AX-WRAP", "discountPercent": 0.00, "totalPrice": 0.00 }
+    { "product": "Core Platform", "code": "CORE-WRAP", "discountPercent": 0.00, "totalPrice": 0.00 }
   ],
   "explainGuidance": "Explain the approvals in plain language. For each step ... Approval rules for this org: Discount: any line at 15% or more ..."
 }

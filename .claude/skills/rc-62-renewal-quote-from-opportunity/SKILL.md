@@ -70,7 +70,8 @@ No Apex and no custom fields are involved: just one quick action and one screen 
 | 6 | Get Asset Details, Get Existing Quotes, Count Existing Quotes | Table data and duplicate warning count |
 | 7 | Screen Confirm | Data table: multi-select, all rows pre-selected, at least 1 row required; warning shown when the opportunity already has quotes |
 | 8 | Loop Selected Assets → Initiate Renewal Action | Renews **only the ticked rows**. Fault → error screen. |
-| 9 | Link Quote to Opportunity | Sets OpportunityId and QuoteAccountId. Fault → error screen that still links to the quote. |
+| 8b | **Get Renewal Quote** (v2.1) | Reads the new quote's StartDate |
+| 9 | Link Quote to Opportunity | Sets OpportunityId, QuoteAccountId and **Name = `fx_Renewal_Quote_Name`** ("<Opportunity> - Renewal <start date>", max 255). Fault → error screen that still links to the quote. |
 
 All loops are single-level (no nested loops), so cost grows linearly with the number of assets.
 
@@ -164,7 +165,8 @@ Confirm with the user (AskUserQuestion) before deploying over the existing page.
    sf data query --target-org "$ORG" -q "SELECT Id, Name, OpportunityId, QuoteAccountId, (SELECT Product2.Name, StartDate, EndDate, QuoteAction.Type FROM QuoteLineItems) FROM Quote WHERE OpportunityId = '{{OPP_ID}}' ORDER BY CreatedDate DESC LIMIT 1"
    ```
    Expected:
-   - `OpportunityId` and `QuoteAccountId` are set.
+   - `OpportunityId` and `QuoteAccountId` are set, and `Name` = "<Opportunity> - Renewal <yyyy-mm-dd>" (v2.1).
+   - The quote starts the day after the old contract end; `RLM_TermMonths__c` / `RLM_EndDate__c` stay blank (the lines carry the dates). RC-60 v4 derives the contract term from the lines and always creates a **new** contract for it.
    - Lines have QuoteAction Type `Renew`.
    - The unticked asset is absent.
    - Bundle children appear under their renewed bundle parent.

@@ -1,8 +1,8 @@
 # Usage Products: Creating and Setting Up in Revenue Cloud
 
-Covers the design-time setup of usage-based (metered) products: the meters, how products bind to them, grants, policies and rates, and how to activate it all. Baseline is Release 264 (API v68.0); differences from 262 are called out.
+Reference for MeshMesh. Covers the design-time setup of usage-based (metered) products: the meters, how products bind to them, grants, policies and rates, and how to activate it all. Baseline is Release 264 (API v68.0); differences from 262 are called out.
 This comes after the base product work in [product-creation-order-of-operations.md](../rc-k15-product-creation-order/product-creation-order-of-operations.md). A usage product is a normal `Product2` with a selling model and pricebook entry, plus the objects below.
-Runtime consumption (recording usage, rating, drawdown) is only summarized at the end. The procedure lives in `.cursor/skills/usage-consumption/SKILL.md`.
+Runtime consumption (recording usage, rating, drawdown) is only summarized at the end. The procedure is covered separately (usage consumption).
 
 ## Concepts
 
@@ -111,7 +111,7 @@ Products with `UsageModelType = Anchor` need the token PUR active before their n
 - **Reloading into a live org.** `qb-rating` and `qb-rates` use `Insert` plus `deleteOldData`, which cannot clear design-time records that live entitlements reference. For an org with usage assets, load a new product surgically instead. Reload rates only after resetting the accounts, or Draft duplicates appear next to the Active entries.
 - **264 removals.** `UsageResource.UsageResourceBillingPolicyId` is gone, so the accumulation policy is named only on the PURP. `RatingFrequencyPolicy.ProductId` and `.UsageResourceId` are gone.
 - **Commitment entitlements.** On a live check (2026-07-24, `pr308`), `CommitmentQuantity` and `CommitmentSpend` assets never left `PENDING` entitlement status, with no error. Only the token `Commit` products were demonstrable end to end at that time.
-- **SFDMU.** PUR, PURP and PUG are shipped as `Insert` plus `deleteOldData` (a pre-5.6.4 workaround). Do not change them to or from `Upsert` without the approval the repo's `CLAUDE.md` requires.
+- **SFDMU.** PUR, PURP and PUG are shipped as `Insert` plus `deleteOldData` (a pre-5.6.4 workaround). Do not change them to or from `Upsert` without the approval the repo's contributor guidelines require.
 
 ## Repo tooling
 
@@ -127,7 +127,7 @@ Products with `UsageModelType = Anchor` need the token PUR active before their n
 | Add currencies to rates | `python scripts/expand_currency_rates_data.py --apply` |
 
 Some of these tasks take no `--org` flag and run against the CCI default org. Set the default first.
-For a customer demo (not QuantumBit), the `customer-template-rating` and `customer-template-rates` plans follow the same order. See `~/.claude/skills/rlm-customer-demo-usage-rates/SKILL.md`.
+For a customer demo (not QuantumBit), the `customer-template-rating` and `customer-template-rates` plans follow the same order.
 
 ## Verification queries
 
@@ -142,11 +142,11 @@ Offline: `python tests/test_qb_multicurrency_data.py`. Design and runtime audit:
 
 ## After setup: consumption
 
-The order is build asset, record usage, orchestrate, once per period. Record usage into a past period and against the anchor, never the commitment. A closed period never reopens. Details: `.cursor/skills/usage-consumption/SKILL.md` and `docs/guides/usage-consumption-runbook.md`.
+The order is build asset, record usage, orchestrate, once per period. Record usage into a past period and against the anchor, never the commitment. A closed period never reopens. Details: and `docs/guides/usage-consumption-runbook.md`.
 
 ## Not verified here
 
-- This doc was compiled from the repo's plan READMEs, the usage data-model domain doc and skill files. Nothing was run against an org.
+- This doc was compiled from the repo's plan READMEs, the usage data-model domain doc and tooling notes. Nothing was run against an org.
 - Field-level required rules beyond those quoted (use `sf sobject describe`).
 - Whether the `qb_usage.py audit` option set matches the example. Check `--help`.
 - The commitment `PENDING` finding is from one 2026-07-24 org and may have changed on a later 264 build.
@@ -154,4 +154,6 @@ The order is build asset, record usage, orchestrate, once per period. Record usa
 
 ## Sources
 
-`datasets/sfdmu/qb/en-US/qb-rating/README.md` and `qb-rates/README.md`, `.cursor/skills/revenue-cloud-data-model/domains/usage.md`, `.cursor/skills/usage-consumption/SKILL.md`, `cumulusci.yml` (task names), `~/.claude/skills/rlm-customer-demo-usage-rates/SKILL.md`, and the sibling doc `product-creation-order-of-operations.md`.
+`datasets/sfdmu/qb/en-US/qb-rating/README.md` and `qb-rates/README.md`, `cumulusci.yml` (task names), and the sibling doc `product-creation-order-of-operations.md`.
+
+Source: adapted from Salesforce Revenue Cloud Base Foundations (bgaldino/rlm-base-dev, Apache 2.0): its advanced-approvals, product catalog and load-order (qb-pcm), and usage-setup material, Release 264. Paraphrased; see NOTICE.

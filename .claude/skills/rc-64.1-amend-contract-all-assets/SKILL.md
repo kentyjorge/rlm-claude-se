@@ -5,6 +5,8 @@ description: "Use when adding a simple Amend Contract button that amends all ass
 
 # RLM Amend Contract: All Assets (lightweight)
 
+> **Standard set:** part of the RC-00 Standard set and the default **Amend Contract** button. Owned by **A4**, Wave 1. It doesn't need RC-63. It needs contracts created from quotes (RC-60), which give the asset ↔ contract links (`AssetContractRelationship`); the source demo org contracts 00000112 and 00000113 have them. **One "Amend Contract" button per page:** if RC-64 (by asset groups) is selected, place RC-64's `Contract.Amend_Contract` instead of `Contract.amend_assets_all`. Storyline: amend on the established account's contract.
+
 ## Overview
 This recipe adds an **Amend Contract** button (`Contract.amend_assets_all`) to the Contract record page in a Revenue Cloud (RLM) org. In one screen, the rep sees how many assets will be amended, picks a valid start date and clicks **Create Amendment**. The button then runs the **standard `initiateAmendment` action** for every eligible asset on the contract, sets the quote start date, and opens the new amendment quote.
 

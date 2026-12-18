@@ -1,6 +1,7 @@
 # Account Asset Portfolio (Account-Level Asset Timeline on a Revenue Cloud Account)
 
-Describes the alm-account-project Salesforce DX project: what it does, its components, how it is set up, and what is still missing.
+Reference for MeshMesh. Describes the alm-account-project Salesforce DX project: what it does, its components, how it is set up, and what is still missing.
+Source: a private project, built in a QuantumBit demo org. API version 67.0.
 
 ## Purpose
 
@@ -8,11 +9,11 @@ The standard Managed Asset Viewer in Revenue Cloud charts one asset at a time, f
 This project adds one chart on the Account record page that shows the account's whole asset portfolio over time, built from every asset's AssetStatePeriod records.
 It is part of Customer Asset Lifecycle Management (CALM) work in Transaction Management.
 
-The chart component is adopted from the community project aaronlong78/RLM_AssetPortfolio_LWC. It replaced an earlier custom SVG component (almAccountMrrChart), which has been deleted from demo-org and from the local files.
+The chart component is adopted from the community project aaronlong78/RLM_AssetPortfolio_LWC. It replaced an earlier custom SVG component (almAccountMrrChart), which has been deleted from the source org and from the local files.
 
 ## User flow
 
-1. The user opens an Account record page that has the Account Asset Portfolio Timeline component. On demo-org this is the RLM Account Record Page.
+1. The user opens an Account record page that has the Account Asset Portfolio Timeline component. On the source org this is the RLM Account Record Page.
 2. The component calls the Apex method with the account id and loads the Chart.js library from a static resource.
 3. The chart shows one stepped line per asset, for the trailing 12 months and the next 12 months, with a dashed Today line.
 4. The user can switch between Line and stacked Bar, switch the metric between MRR and Quantity, and filter assets by name.
@@ -36,14 +37,14 @@ The chart component is adopted from the community project aaronlong78/RLM_AssetP
 - Loads Chart.js with loadScript from the ChartJs static resource.
 - Controls: Line/Bar toggle, Metric picker (MRR or Quantity), asset name filter.
 - Total Current MRR sums every period where StartDate is on or before today and EndDate is on or after today or null. Dates are compared as yyyy-MM-dd strings against a local today.
-- The MRR/Quantity toggle exists because many periods on demo-org have Mrr = 0 while Quantity is always set, so an MRR-only chart looks flat.
+- The MRR/Quantity toggle exists because many periods on the source org have Mrr = 0 while Quantity is always set, so an MRR-only chart looks flat.
 - The currency label is hardcoded as USD.
 
 ### Static resource: ChartJs
 The bundled Chart.js library, about 204 KB.
 
 ### FlexiPage: RLM_Account_Record_Page
-The Account record page from demo-org, with rlmAccountAssetPortfolio placed on it. Deploying it overwrites that page in the target org, so use it with care outside demo-org.
+The Account record page from the source org, with rlmAccountAssetPortfolio placed on it. Deploying it overwrites that page in the target org, so use it with care outside the source org.
 
 ### Manifest
 manifest/package.xml lists the two Apex classes, the LWC bundle, the ChartJs static resource and the flexipage, at version 67.0.
@@ -59,7 +60,7 @@ manifest/package.xml lists the two Apex classes, the LWC bundle, the ChartJs sta
 2. Deploy: `sf project deploy start --manifest manifest/package.xml --target-org <alias> --wait 15`
 3. Run the tests: `sf apex run test --tests RLM_AccountAssetPortfolioServiceTest --target-org <alias> --result-format human --wait 10`
 4. Grant users Apex class access to RLM_AccountAssetPortfolioService and read on Asset, AssetStatePeriod and Product2. No permission set ships with the project.
-5. In an org other than demo-org, skip the flexipage from the deploy and add the component to the Account record page in Lightning App Builder instead.
+5. In an org other than the source org, skip the flexipage from the deploy and add the component to the Account record page in Lightning App Builder instead.
 
 ## Dependencies
 
@@ -71,13 +72,13 @@ manifest/package.xml lists the two Apex classes, the LWC bundle, the ChartJs sta
 
 ## Status and history
 
-- 2026-08-10, session 1: scaffolded; built a custom Apex controller and SVG chart; deployed to demo-org.
-- 2026-08-10, session 2: the custom chart looked flat because many periods have Mrr = 0, not because of a code defect. Switched to the community component, added a 3-test class, swapped it onto the Account page, and deleted the old component from demo-org.
+- 2026-08-10, session 1: scaffolded; built a custom Apex controller and SVG chart; deployed to the source org.
+- 2026-08-10, session 2: the custom chart looked flat because many periods have Mrr = 0, not because of a code defect. Switched to the community component, added a 3-test class, swapped it onto the Account page, and deleted the old component from the source org.
 - 2026-08-10, session 3: added the Line/Bar toggle.
 - 2026-08-10, session 4: fixed the window to 12 months back and 12 forward; removed the Total Current Quantity tile; rearranged the tiles.
 - 2026-08-10, session 5: Total Current MRR now counts only periods active today. This added EndDate to the Apex response.
-- Last recorded deploy: demo-org, with 3 of 3 tests passing, per the project README.
-- On demo-org the data was 146 AssetStatePeriod records, about $122K total MRR, 96 with nonzero MRR. Windy City Recreation (001bm00002OYmy6AAD, 56 periods) is the suggested test account.
+- Last recorded deploy: the source org, with 3 of 3 tests passing, per the project README.
+- On the source org the data was 146 AssetStatePeriod records, about $122K total MRR, 96 with nonzero MRR. Windy City Recreation (56 periods) is the suggested test account.
 
 ## Known gaps and open items
 
@@ -86,8 +87,8 @@ manifest/package.xml lists the two Apex classes, the LWC bundle, the ChartJs sta
 - The Apex class does not enforce field-level security.
 - The currency label is hardcoded to USD.
 - There is no Contract-level view. That is listed as an optional next step.
-- The flexipage is a full copy of the demo-org Account page, so deploying it elsewhere overwrites that org's page.
-- The project is not part of se-build-pack's build-manifest.json.
+- The flexipage is a full copy of the the source org Account page, so deploying it elsewhere overwrites that org's page.
+- The project is not part of the build pack's build-manifest.json.
 
 ## Sources
 

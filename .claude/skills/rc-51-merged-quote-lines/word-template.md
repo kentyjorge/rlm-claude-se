@@ -2,9 +2,9 @@
 
 The document is an ordinary `.docx` with **mustache-style tokens**. Document Generation replaces each `{{Token}}` with the value of the same name from the transform data mapper's output, and repeats any block between `{{#List}}` and `{{/List}}` once per item in that list.
 
-## Layout used in the Customer template
+## Layout used in the sample template
 
-The Customer template has three tables and then the terms and conditions.
+The sample template has three tables and then the terms and conditions.
 
 1. **Header table:** customer name and address, sales rep, title ("MERGED LINES TEST").
 2. **Quote meta row:** `QUOTE: {{QuoteNumber}}`, `QUOTE CREATED: {{CreatedDate}}`, `QUOTE EXPIRES: {{ExpirationDate}}`.
@@ -25,7 +25,7 @@ After that come the terms and conditions as static text.
 4. **Token names are case-sensitive** and must match the transform's output field names exactly.
 5. **Format values in data, not in Word.** Word field formatting isn't applied. Prices arrive preformatted from `Unit_Price_Display__c` and `Total_Display__c`. Quantity arrives as a plain number.
 
-## Token inventory (Customer file)
+## Token inventory (sample file)
 
 | Token | Mapped? | Source |
 |---|---|---|
@@ -43,10 +43,10 @@ python3 -I -c "import zipfile,re,sys; t=re.sub(r'<[^>]+>','',zipfile.ZipFile(sys
 
 ## Getting the file into the org
 
-- **UI:** go to Setup → Document Templates → New. Choose Microsoft Word and usage type Revenue Lifecycle Management, and upload the docx. Set the extract to `CustomerMergedLinesExtract` and the mapper to `CustomerMergedLinesTransform`. Confirm the detected token list, then activate.
-- **Metadata:** a `DocumentTemplate` has two files. `<UniqueName>.dt` is the docx itself, renamed. `<UniqueName>.dt-meta.xml` is the definition, provided with this recipe as `Customer_Merged_Lines_Test_1.dt-meta.xml`. Retrieve an existing one with:
+- **UI:** go to Setup → Document Templates → New. Choose Microsoft Word and usage type Revenue Lifecycle Management, and upload the docx. Set the extract to `QLMMergedLinesExtract` and the mapper to `QLMMergedLinesTransform`. Confirm the detected token list, then activate.
+- **Metadata:** a `DocumentTemplate` has two files. `<UniqueName>.dt` is the docx itself, renamed. `<UniqueName>.dt-meta.xml` is the definition, provided with this recipe as `QLM_Merged_Lines_Test_1.dt-meta.xml`. Retrieve an existing one with:
   ```bash
-  sf project retrieve start --target-org <alias> --metadata DocumentTemplate:Customer_Merged_Lines_Test_1
+  sf project retrieve start --target-org <alias> --metadata DocumentTemplate:QLM_Merged_Lines_Test_1
   ```
   Then edit the docx, copy it over the `.dt` file, and deploy both.
 - **Download an existing template's docx:** the template's file is a ContentDocument with the same title. Stream its latest ContentVersion with:

@@ -36,12 +36,17 @@ Moved out of SKILL.md to keep it short. Read on failure or for background.
 - In automated tests, click the radio **label** text.
 - Deploy pages at API 68.0.
 
+## Verified upstream (Release 264)
+- **Read quote values before the order is activated.** After activation, a full reprice (Force) of a **renewal** or **cancellation** quote set its line and quote totals to 0 in upstream tests. Amend-add and Evergreen reductions were unchanged; ramped quotes and other amendment shapes are untested, so treat them the same way. Close Won & Create Order never reprices after activation; keep it that way.
+- **Read-back:** before activating, record the values: `sf data query -o "$ORG" -q "SELECT Id, GrandTotal, TotalAmount FROM Quote WHERE Id = '<QUOTE_ID>'"`. After activation, the order total must equal the quote total you recorded.
+- Source: Revenue Cloud Base Foundations (Apache 2.0), asset lifecycle changes, reviewed 05fd64ac.
+
 ## Notes and caveats
 - **No approval gate by default.** Approve the quote first. Turn the gate on with `APPROVAL_FIELD`.
 - **1-year renewal everywhere:** RenewalTerm2 = 1 + Annual = one pricing term of the line's selling model (1 year for Term Annual).
 - `CONTRACT_HEADER_ONLY`: no contracted prices. **PricingSource** isn't set (the org's own contract flow uses `LastTransaction`).
 - The reuse path overwrites StartDate, ContractTerm and the renewal fields on the open contract.
-- Contracts created from the quote give the asset ↔ contract links (`AssetContractRelationship`) that **RC-64.1** Amend All Assets needs (proven in demo-org).
+- Contracts created from the quote give the asset ↔ contract links (`AssetContractRelationship`) that **RC-64.1** Amend All Assets needs (proven in the source demo org).
 - Amendments are out of scope: the align flow skips orders whose quote has no contract of its own.
 
 ## Version history

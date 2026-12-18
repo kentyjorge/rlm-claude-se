@@ -14,7 +14,7 @@ New demo orgs need the same handful of small fixes every time: a button in the w
 
 The page defaults run **last** (Wave 4), so they put the buttons other recipes add in order without removing them. Defaults that need a field or component the org doesn't have are skipped, with a note.
 
-**Source of the defaults:** demo-org (Dec 15, 2026), configured by hand by the demo owner. The `check` command passes 14/14 rules there. Against the Claude AI org (older template) it lists the expected differences, and a validate-only `apply` succeeds there.
+**Source of the defaults:** the source demo org (Dec 15, 2026), configured by hand by the demo owner. The `check` command passes 14/14 rules there. Against a second test org (older template) it lists the expected differences, and a validate-only `apply` succeeds there.
 
 ## Defaults (v1.1)
 | ID | Wave | What it sets | Patch |
@@ -28,7 +28,7 @@ The page defaults run **last** (Wave 4), so they put the buttons other recipes a
 
 ## Prerequisites
 - A Salesforce org connection (System Administrator), QuantumBit Revenue Cloud demo org. Alias: `$ORG`.
-- Python 3. Files: `defaults.json` (catalogue), `apply_defaults.py` (tool), `reference_*` (captured metadata from demo-org, flattened file names), `capture-notes.md`. Keep them in one folder.
+- Python 3. Files: `defaults.json` (catalogue), `apply_defaults.py` (tool), `reference_*` (captured metadata from the source demo org, flattened file names), `capture-notes.md`. Keep them in one folder.
 
 ## Preflight (read-only on the org)
 ```bash
@@ -40,7 +40,7 @@ Check every item under Prerequisites against the org before building. On a confl
 
 ### Step 1: Set up and check (read-only)
 ```bash
-mkdir -p rc02 && cd rc02 && cp <recipe>/defaults.json <recipe>/apply_defaults.py . && cp <recipe>/reference_* . && mv apply_defaults.py apply_defaults.py
+mkdir -p rc02 && cd rc02 && cp <recipe>/defaults.json <recipe>/apply_defaults.py . && cp <recipe>/reference_* .
 python3 -I apply_defaults.py check --org "$ORG"
 ```
 Each rule prints PASS, FAIL (what differs), SKIP (requirement missing) or report-only instructions.

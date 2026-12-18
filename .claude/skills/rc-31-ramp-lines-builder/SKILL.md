@@ -14,7 +14,7 @@ This recipe adds a **Ramp Lines** button to Revenue Cloud (RLM) quotes. The rep 
 
 The result is one quote that carries a multi-year ramp (for example Year 1 / Year 2 / Year 3 with a yearly uplift) instead of several opportunities.
 
-Tested in a Revenue Cloud demo org (Keeper Security, Dec 2026) on a 3-year ramp. The files in this recipe are the **hardened** version from that run; see "Fixes applied".
+Tested in a Revenue Cloud demo org (customer demo, Dec 2026) on a 3-year ramp. The files in this recipe are the **hardened** version from that run; see "Fixes applied".
 
 | Component | File(s) | Role |
 |---|---|---|
@@ -37,7 +37,7 @@ Files are stored flat. Place them in SFDX folders as shown in Step 2.
 
 ### Other Requirements
 - **Self-org connection (required).** The builder calls the Revenue Cloud clone and place APIs as the running user through the named credential `SelfOrgNC`. Run the **RevCloud Self-Org OAuth Setup** recipe first (ConnectedApp `RevCloud`, AuthProvider `RevCloud`, ExternalCredential `SelfOrgOAuthEC`, NamedCredential `SelfOrgNC`, and a permission set that grants `SelfOrgOAuthEC-default`: the shipped `SelfOrg_OAuth_Callout_Access` or the org's own, see RC-10 Step 7), and authenticate the principal. Its test callout must print `STATUS=200`.
-  - **Every user who runs Ramp Lines** needs that granting permission set (for example `SelfOrgAuth` in demo-org).
+  - **Every user who runs Ramp Lines** needs that granting permission set (for example `SelfOrgAuth` in the source demo org).
 - **Quote fields:**
   - `Quote.RLM_TermMonths__c` (Number 18,0): total ramp term in months.
   - `Quote.RLM_EndDate__c` (Date): the term end date. The standard `Quote.EndDate` is deliberately not used.
@@ -63,6 +63,12 @@ sf data query -o "$ORG" --use-tooling-api -q "SELECT DeveloperName FROM CustomFi
 - If `RevConnectCallout` already exists (for example from another Revenue Cloud build), compare it with this file. If they're identical, skip it; if they differ, stop and ask.
 - If `RLM_QuoteLine_Sync_Dates_From_Quote` already exists, compare versions. This copy **skips ramp-segment lines**. Keep the newer logic, and don't deploy over a customized version without asking.
 - Confirm the self-org callout returns `STATUS=200`, using the OAuth recipe's test callout.
+
+- **Check the ramp-schedule setting.** *Multiple Ramp Schedules Per Transaction* (`enableGroupRampMultiSchedulePref` in Revenue Management settings) decides how a group ramp is structured:
+  - **ON:** two levels. One top-level `QuoteLineGroup` with `Type = 'RampScheduleGroup'` holds one segment subgroup per period, each pointing to it through `ParentQuoteLineGroupId`.
+  - **OFF:** a single-level list of period groups.
+
+  Neither EditGroup nor clone creates the parent schedule group. This controller creates it, so record the setting in `spec.orgTruth` and expect the two-level shape when it's ON. To check, retrieve `Settings:RevenueManagement` and read `enableGroupRampMultiSchedulePref`.
 
 ### Step 2: Lay out the project
 ```bash
@@ -99,20 +105,20 @@ Both flows deploy as Active. The date-sync flow is optional; skip its file if th
 1. On a Draft quote with 2+ subscription lines, open **Ramp Lines**. Choose **Yearly**, set 3 segments (for example 2026-12-01→2027-11-30, 2027-12-01→2028-11-30, 2028-12-01→2029-11-30), add uplift on Years 2 and 3 (for example 5% and 10%), and apply.
 2. Check:
 ```bash
-sf data query -o "$ORG" -q "SELECT Name, IsRamped, SegmentType, StartDate, EndDate, UnitPriceUplift FROM QuoteLineGroup WHERE QuoteId = '{{QUOTE_ID}}' ORDER BY SortOrder"
-sf data query -o "$ORG" -q "SELECT QuoteLineGroup.Name, Product2.Name, Quantity, StartDate, EndDate, NetUnitPrice FROM QuoteLineItem WHERE QuoteId = '{{QUOTE_ID}}' ORDER BY QuoteLineGroup.SortOrder"
-sf data query -o "$ORG" -q "SELECT RLM_TermMonths__c, RLM_EndDate__c, EndDate FROM Quote WHERE Id = '{{QUOTE_ID}}'"
+sf data query -o "$ORG" -q "SELECT Name, IsRamped, SegmentType, StartDate, EndDate, UnitPriceUplift FROM QuoteLineGroup WHERE QuoteId = '<QUOTE_ID>' ORDER BY SortOrder"
+sf data query -o "$ORG" -q "SELECT QuoteLineGroup.Name, Product2.Name, Quantity, StartDate, EndDate, NetUnitPrice FROM QuoteLineItem WHERE QuoteId = '<QUOTE_ID>' ORDER BY QuoteLineGroup.SortOrder"
+sf data query -o "$ORG" -q "SELECT RLM_TermMonths__c, RLM_EndDate__c, EndDate FROM Quote WHERE Id = '<QUOTE_ID>'"
 ```
 Expected:
 - 3 ramped segment groups, each with the selected lines and its own dates. Segment net unit prices reflect each segment's uplift on the **base** price.
 - `RLM_TermMonths__c = 36`, `RLM_EndDate__c = 2029-11-30`, and the standard `EndDate` stays blank.
-- **Worked example (demo-org, Dec 14, 2026):** a ZZ-TEST USD quote built with the in-org Guided Quote: QB-API × 5, 2027-01-01 → 2029-12-31, USD 150,000. Ramped Yearly × 3 with Year 2 +5% and Year 3 +10%. Results:
+- **Worked example (the source demo org, Dec 14, 2026):** a ZZ-TEST USD quote built with the in-org Guided Quote: QB-API × 5, 2027-01-01 → 2029-12-31, USD 150,000. Ramped Yearly × 3 with Year 2 +5% and Year 3 +10%. Results:
   - toast "Ramp schedule was applied successfully";
   - 3 ramped groups (Year 1–3) with continuous dates, plus a **"Ramp Schedule" container** group;
   - net unit price **10,000 / 10,500 / 11,000** (each uplift applies to the Year 1 price; uplifts **don't compound**);
   - `RLM_TermMonths__c` 36, `RLM_EndDate__c` 2029-12-31, standard `EndDate` blank;
   - GrandTotal **USD 157,500**, pricing status CompletedWithPricing.
-- Run the tests: `sf apex run test -o "$ORG" -n QuoteRampControllerTest -n QuoteRampControllerFlowTest -c -r human -w 10` → 23 pass, `QuoteRampController` ≥75% (84% in demo-org, Dec 2026). Some trial orgs skip tests during deploy (0 tests run), so always run them yourself afterwards.
+- Run the tests: `sf apex run test -o "$ORG" -n QuoteRampControllerTest -n QuoteRampControllerFlowTest -c -r human -w 10` → 23 pass, `QuoteRampController` ≥75% (84% in the source demo org, Dec 2026). Some trial orgs skip tests during deploy (0 tests run), so always run them yourself afterwards.
 
 ## Undo (draft, untested: run on a scratch org before relying on it)
 Confirm with the user (AskUserQuestion) first. Ramps already applied to quotes (ramped groups, `RLM_TermMonths__c`, `RLM_EndDate__c`) are data and are not reverted by this; use a throwaway quote for tests. This recipe did not create `SelfOrgNC` or the OAuth objects (RC-10 owns them), so leave those.
@@ -141,24 +147,28 @@ Confirm with the user (AskUserQuestion) first. Ramps already applied to quotes (
 7. Apply each segment's uplift and discount and propagate SegmentType to the line items.
 8. Update the quote dates and term: `RLM_EndDate__c` = the last segment end, `RLM_TermMonths__c` = the summed inclusive months.
 
+**Since v2.3 also:**
+- **Guard.** `applyGroupRamp` (the button) refuses a quote that already has ramped groups, before changing anything. The message is: "This quote is already ramped (N segment(s)). Adjust segments, dates and products directly on the quote, or rebuild the ramp from the AI assistant."
+- **Step 5b: one-time bundle components stay in segment 1.** One-time components whose bundle root is term-based, and their children, are removed from segments 2..N with one `DeleteProducts` call. Their names are kept in `lastRemovedOneTimeComponents`.
+- **Errors.** All errors go through `rampError()`:
+  - Aura/VF callers (the Ramp Lines screen) get an `AuraHandledException`;
+  - invocable and MCP callers get `QuoteRampController.RampException` carrying the real message.
+- **One-time lines never get an end date or period boundary** when they're added to a ramp (Step 6 and `addProductToRampSegments`).
+
+## Rebuilding a ramp (`rebuildGroupRamp`, v2.3)
+Used by the AI tool `rca_applyQuoteRamp` with `replaceExistingRamp: true` (RC-36). The screen doesn't offer it by design. Everything runs in one call:
+1. Record the products that exist only in segments 2..N. They are dropped and listed back.
+2. `DeleteSegment` for each later segment, **last first**. Each call sends the group **and all of its quote lines** with `method: DELETE`.
+3. `ConvertToNonRampedGroup` on segment 1 (IsRamped false, SegmentType cleared).
+4. Reset the segment 1 line dates:
+   - term lines get the new segment 1 start and end;
+   - one-time lines get the start date only, with the end cleared.
+5. Run the internal apply with segment 1 as the forced base. Any segment 1 uplift is cleared.
+6. Delete leftover empty non-ramped groups. This DML runs after all callouts.
+
+Discounts on the segment 1 lines are kept. **Don't reprice between steps 4 and 5:** a reprice there prices Year 1 over the old term. Doing everything in one call avoids it. The ramp action rules are recorded in RC-K10.
+
 All writes to quote lines go through the sales-transaction APIs, so the quote stays priced and never "Transaction Incomplete".
-
-## v2.1 (Dec 2026)
-- Added `QuoteRampControllerFlowTest`: the earlier test class alone gave 32% coverage, which fails a production deploy. Both classes together give 84% (23/23 passing, verified in demo-org).
-- The flow tests seed ramped `QuoteLineGroup` rows and lines with DML **before** `Test.startTest()` (DML before a mocked callout in the same transaction is not allowed). The mock answers by URL (`actions/clone` vs `actions/place`), and can return a 400 "isn't the primary segment" on the first clone to exercise the line-clone fallback.
-- Tests read the first active open Opportunity stage instead of assuming `Prospecting`.
-
-
-## v2.2 note: why RC-31 stays on the callout (Dec 2026)
-RC-30 now prices in-org through `QB_SalesTransactionService` (`RevSalesTrxn`). We checked whether the ramp builder could do the same; it can't yet, so **RC-31 still requires RC-10** (Named Credential `SelfOrgNC`, an authenticated principal, and a permission set that grants the principal assigned to demo users).
-- **No in-org clone.** `RevSalesTrxn` has only `PlaceSalesTransactionExecutor`, and the org has no clone standard action (checked in demo-org, API 68). `applyGroupRamp` needs `/actions/clone` for segments 2..N.
-- **Callouts can't follow in-org DML.** An in-org place commits nothing until the transaction ends, so any later callout in the same transaction fails with "uncommitted work pending". `applyGroupRamp` places and then clones, so mixing modes would break it.
-- **Add Products request.** `addProductToRampSegments` sends `groupRampAction: "AddProducts"` and placeholder `id`s on new lines. The in-org executor has no confirmed parameter for `groupRampAction`, so this path stays on the callout too.
-- If a later release adds an in-org clone (re-run the RC-00 org check, `revSalesTrxnAvailable` / clone probe), route every call in `QuoteRampController` through the service at once, never only some of them.
-- `QB_SalesTransactionService` is shared with RC-30. Deploying RC-31 next to it is fine; RC-31 doesn't call it.
-
-## v2.2.1 (Dec 14, 2026): proven live
-RC-10 was completed in demo-org using the admin's own permission set `SelfOrgAuth`. The test callout returned 200. The ramp builder then passed the worked example in Step 6 (USD 157,500). Tests: 23/23, `QuoteRampController` 84%, `RevConnectCallout` 91%.
 
 ## Troubleshooting and background
 When a step fails, or for background and version history, read [reference.md](reference.md).

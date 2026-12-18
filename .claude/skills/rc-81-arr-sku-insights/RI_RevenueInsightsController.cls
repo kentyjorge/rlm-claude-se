@@ -1,5 +1,5 @@
 /**
- * Revenue Insights dashboard (LWC riRevenueInsights). Recipe: RC-70 Analytics · Revenue Insights & SKU Dashboards.
+ * Revenue Insights dashboard (LWC riRevenueInsights). Recipe: RC-81 Analytics · ARR & SKU Insights.
  *  - Recurring revenue comes from AssetStatePeriod (point-in-time MRR per asset). ARR = MRR x 12.
  *    Services-family products (professional services, concierge) are excluded: they are not software ARR.
  *  - Month-over-month change per asset is classified like the platform's asset actions:

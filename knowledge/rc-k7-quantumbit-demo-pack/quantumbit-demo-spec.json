@@ -260,7 +260,7 @@
     "includeTypePartner": false,
     "wirePricing": true,
     "demoPartnerNoBillingAddress": null,
-    "_note": "RC-22 v2 (verified in demo-org, Dec 15). Both partners have billing addresses: test the UI reprice path; if it routes to RLM_PRM_DISTI_Pricing_Procedure (10%), set demoPartnerNoBillingAddress (RC-22 Step 1b)."
+    "_note": "RC-22 v2 (verified in the source demo org, Dec 15). Both partners have billing addresses: test the UI reprice path; if it routes to RLM_PRM_DISTI_Pricing_Procedure (10%), set demoPartnerNoBillingAddress (RC-22 Step 1b)."
   },
   "clauses": {
     "category": {

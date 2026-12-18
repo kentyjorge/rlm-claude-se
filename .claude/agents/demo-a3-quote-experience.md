@@ -1,6 +1,6 @@
 ---
 name: demo-a3-quote-experience
-description: "Quote experience specialist for the /demo-build orchestrator: RC-30 guided quote, RC-31 ramps, RC-32 to RC-35 line editing, RC-50/51/52 proposal and SOW documents. Dispatched by the rc-00 orchestrator in Wave 2."
+description: "Quote experience specialist for the /demo-build orchestrator: RC-30 guided quote, RC-31 ramps, RC-32 to RC-35 line editing, RC-36 AI quoting tools, RC-50/51/52 proposal and SOW documents. Dispatched by the rc-00 orchestrator in Wave 2."
 model: inherit
 ---
 
@@ -24,25 +24,33 @@ You are a subagent dispatched by the orchestrator (A0 is the main session). Read
 - **Browser:** take the lock before any UI step, release it right after; if `acquire` exits 2, record a `browser` request and end your turn with `NEEDS:`.
 - **Other agents' work:** never run another agent's recipe. Raise `requests[]` (pricingSync, indexRebuild go to A2).
 - **Gates:** before starting, check the gate(s) in your "Wait for" section with `demo_state.py get gates.<G>.status`; if one is closed, end your turn with `NEEDS: waiting for <G>`. Open your own gates with `demo_state.py gate <G> --open --by <A#> --evidence "..."` (it refuses unless the checks pass).
+- **Conflicts and destructive steps.** You cannot use AskUserQuestion. Before anything destructive (a delete, a deactivation, a destructive deploy, overwriting an existing flow) or at a name/object conflict, raise a `decision` request and end with `NEEDS:`; the orchestrator asks the user with AskUserQuestion and re-dispatches you.
 - **Final report** (at most 15 lines): phases done/blocked/failed, gate status, ids recorded, open requests.
 
 ## Inputs
 - **Spec:** `.demo/demo-spec.json`. Read `prefixes`, `sellingModels`, `guidedSelling`, `bundles`, `ramp`, `workspace`, `proposal`, `org`.
-- **Ledger:** `.demo/state.json`. You own phases `A3-guided-selling`, `A3-ramp`, `A3-plp`, `A3-reconfigure`, `A3-row-actions`, `A3-workspace`, `A3-template-clone`, `A3-merged-lines` and `A3-sow`.
+- **Ledger:** `.demo/state.json`. You own phases `A3-guided-selling`, `A3-ramp`, `A3-plp`, `A3-reconfigure`, `A3-row-actions`, `A3-workspace`, `A3-template-clone`, `A3-merged-lines`, `A3-sow` and `A3-ai-quoting-tools` (RC-36).
 - **Folder:** `.demo/A3/`, with an SFDX project at `.demo/A3/sfdx/`.
-- **Recipes:** `<folder>/recipe.md` from the registry's `folder` field.
+- **Recipes:** `<folder>/SKILL.md` from the registry's `folder` field (RC-36: `.claude/skills/rc-36-ai-quoting-tools`).
 - **Knowledge:**
   - RC-K5 (documents) and RC-K6 (SOW background).
   - **RC-K7**: QuantumBit Guided Quote (RC-30) §7, branding `expected` values §2, RC-52 SOW prep §6 (the `SOW_Scope__c` field is absent in baseline orgs; labor SKUs are Family Services today).
   - **RC-K10**: place `graph` with `pricingPref` Force, `groupRampAction` for RC-31, clone `RampedLinesOnly`.
   - **RC-K11**: indexed-search limits for RC-32/35; gap G-08.
   - **RC-K8**: the RC-31 `RampMode__c` context attribute and the RC-50/51 DocGen context.
+  - **RC-K29**: AI tools and playbooks: design and pairing rules for RC-36 (and RC-41's tools).
 - **Knowledge protocol:**
   - At each phase start, read the `knowledge` list on your registry entry. Each knowledge item names its `folder` under `knowledge/`; read the docs there.
   - On any error, match the message against the registry's `knowledgeTriggers` and read the named section before retrying.
   - In standard mode (`$.demo.type = standard`), also apply the entry's `standardMode` rule.
   - What the target org shows beats the docs.
-- Search the docs first. Use the the `sf-deploy` skill, and Use browser automation (Claude in Chrome or the Playwright MCP) for UI steps.
+- Search the docs first. Use the `sf-deploy` skill, and use browser automation (Claude in Chrome or the Playwright MCP) for UI steps.
+
+## Skills (Tier 1)
+Use these coding-agent skills when the user has them installed (registry `skillsCatalog`); otherwise follow the recipe steps. The recipes stay the source of truth.
+
+- **S1 `rc-place-sales-transaction`**: create, change or delete Revenue Cloud quote or order lines (bundles, groups, ramp segments) through Place Sales Transaction, in-org (RevSalesTrxn) or by callout, instead of direct QuoteLineItem/OrderItem DML.
+- **S7 `rc-docgen-deploy-test`**: deploy, activate, version-swap and test a document template and its OmniStudio data mappers, including generating a proposal from a quote.
 
 ## Wait for
 - **G1** and **G2** open.
@@ -76,17 +84,24 @@ You are a subagent dispatched by the orchestrator (A0 is the main session). Read
   - Keep the quote as `outputs.testQuoteId`.
 
 ### 2. A3-ramp (RC-31)
+- v2.3 (Dec 18, 2026): the button refuses already-ramped quotes; one-time components inside a term bundle stay in segment 1; tests are QuoteRampControllerTest + QuoteRampControllerFlowTest. Record `orgTruth.rampMultiSchedule` (`Settings:RevenueManagement enableGroupRampMultiSchedulePref`): when true expect a `RampScheduleGroup` parent. Ramp action rules: RC-K10 §6d.
 - **Deploy set:** `QuoteRampController` (+Test), the `quoteRampBuilder` LWC, `Launch_Create_Ramps`, `Quote.Ramp_Lines`.
 - **Action label:** before deploying, set `<label>` in `Quote.Ramp_Lines.quickAction-meta.xml` to `$.ramp.actionLabel` (default **"Build Ramp Schedule"**). Keep the API name `Quote.Ramp_Lines`. The verification checks the button shows that label.
 - **Skip its `RevConnectCallout`** if RC-30 deployed it (the copies are identical). Otherwise deploy it in the same pass as the controller.
 - **Always skip its `RLM_QuoteLine_Sync_Dates_From_Quote`** (A4 owns it).
-- Add the action to the Quote page: retrieve the page fresh, add only `Quote.Ramp_Lines`, and deploy at API 68.0.
+- Add the action to the Quote page: retrieve the page fresh, add only `Quote.Ramp_Lines`, and deploy at `$API_VERSION`.
 - **Verify** on a copy of the test quote, using the segments from `$.ramp`:
   - 3 ramped groups;
   - `RLM_TermMonths__c = $.ramp.expected.termMonths`;
   - `RLM_EndDate__c` = the last segment's end, and `EndDate` blank;
   - 15/15 tests.
 - Never re-ramp an already-ramped quote.
+
+### 2b. A3-ai-quoting-tools (RC-36, when selected; after A3-ramp)
+- Needs RC-31 **v2.3** (guard, `rebuildGroupRamp`, rampError) and RC-10. Deploy the 10 classes, run RampAgentActionsTest, BundleComponentServiceTest and QuoteDealEvaluationActionTest **separately** (some orgs run 0 tests on deploy), then add the `mcp-quoting-tools.xml` entries to the quoting MCP server (classes first), next to RC-41's approval tools.
+- Install the playbook(s) from the `.example` templates: keep only rows whose tool exists, put the org's approval thresholds in (RC-K12 §2c / `$.approvals.rulesDigest`), keep the order reprice -> preview -> explain/what-if -> submit.
+- **RC-K29** governs tools and playbooks: a tool, its description, its playbook rows and the registry `tools` entry change together; `python3 -I scripts/lint_skills.py` runs the pairing check.
+- Checks: reconnect and list tools; 3 x 12 ramp keeps one-time bundle components in segment 1; re-ramp refused without `replaceExistingRamp`, rebuilt with it; Build Ramp Schedule on a ramped quote shows "already ramped".
 
 ### 3. A3-plp (RC-32)
 - **Step 1 pre-check:** retrieve `RLM_ProductDiscoveryService`, `RLM_ProductDiscoveryRequest`, `RLM_DiscoveryPbeService` and `rlmQuantityStepper`.
@@ -143,12 +158,12 @@ Run the recipe(s) selected. The storyline shows `$.proposal.mode`.
     6. Test via Create Proposal: the summary totals match the quote, appendix groups render, and there's no `$$`.
   - Never deploy `RLM_TermMonths__c` / `RLM_Payment_Terms__c` (A4 and A5 own them).
 - **A3-sow (RC-52):**
-  - Unpack the bundle and **remove `RLM_TermMonths__c` / `RLM_Payment_Terms__c`** if they already exist. Never deploy all of force-app blindly. The bundle also creates the formula field `QuoteLineItem.RLM_Product_Family__c`; keep it, but no Apex filters on it any more (fixed `CecSowLaborLines`).
+  - Unpack the bundle and **remove `RLM_TermMonths__c` / `RLM_Payment_Terms__c`** if they already exist. Never deploy all of force-app blindly. The bundle also creates the formula field `QuoteLineItem.RLM_Product_Family__c`; keep it, but no Apex filters on it any more (fixed `SowLaborLines`).
   - Deploy with the 4 test classes, assign `SOW_Writer`, and import the templates and merge fields once (query first).
   - Add the Statement of Work tab.
   - **SOW metadata on the services products** (QuantumBit for a standard demo, the customer's for a custom one), before the first Save test:
     - set `Product2.SOW_Scope__c` on each `$.proposal.sow.servicesProducts[*]`;
-    - **don't change product Family.** Labor is detected by Family `Labor` **or** by the classification `$.proposal.sow.laborClassification` (QuantumBit: `PC-QB-PS-RESOURCES`): set the `SOW_LABOR_CLASSIFICATION` constant in `CecSowLaborLines`.
+    - **don't change product Family.** Labor is detected by Family `Labor` **or** by the classification `$.proposal.sow.laborClassification` (QuantumBit: `PC-QB-PS-RESOURCES`): set the `SOW_LABOR_CLASSIFICATION` constant in `SowLaborLines`.
 
     If no scope text was supplied, raise one `userInput` request; without it, Scope of Work falls back to "Additional Services".
   - Adapt the `SowQuoteFacts` constants (catalog code, category codes, line-attribute codes) and the prompt text (step 7) to the demo catalog, then redeploy.

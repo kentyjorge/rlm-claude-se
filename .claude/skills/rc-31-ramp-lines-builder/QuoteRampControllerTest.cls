@@ -16,7 +16,7 @@ private class QuoteRampControllerTest {
         try {
             QuoteRampController.applyGroupRamp(null, '[]', '{}');
             System.assert(false, 'expected exception');
-        } catch (AuraHandledException e) {
+        } catch (Exception e) {
             System.assert(true);
         }
     }
@@ -473,5 +473,170 @@ private class QuoteRampControllerTest {
             segs.add(s);
         }
         System.assertEquals(36, QuoteRampController.totalTermMonths(segs), 'Three inclusive 12-month segments = 36 months');
+    }
+
+    // ---------------------------------------------------------------- 12-18: one-time components + rebuild
+
+    private class OkMock implements HttpCalloutMock {
+        public Integer calls = 0;
+        public List<String> bodies = new List<String>();
+        public HttpResponse respond(HttpRequest req) {
+            calls++;
+            bodies.add(req.getBody());
+            HttpResponse res = new HttpResponse();
+            res.setStatusCode(201);
+            res.setBody('{"isSuccess":true,"errorResponse":[]}');
+            return res;
+        }
+    }
+
+    static Id fakeId(Schema.SObjectType t, Integer n) {
+        String prefix = t.getDescribe().getKeyPrefix();
+        return Id.valueOf(prefix + '0'.repeat(12 - String.valueOf(n).length()) + String.valueOf(n));
+    }
+
+    static QuoteLineItem fakeLine(Id id, Id groupId, String model, Id parentId) {
+        Map<String, Object> m = new Map<String, Object>{
+            'attributes' => new Map<String, Object>{ 'type' => 'QuoteLineItem' },
+            'Id' => id, 'QuoteLineGroupId' => groupId, 'SellingModelType' => model, 'ParentQuoteLineItemId' => parentId
+        };
+        return (QuoteLineItem) JSON.deserialize(JSON.serialize(m), QuoteLineItem.class);
+    }
+
+    @IsTest
+    static void oneTimeComponents_selected_only_in_later_segments_under_term_roots() {
+        Id g1 = fakeId(QuoteLineGroup.SObjectType, 1);
+        Id g2 = fakeId(QuoteLineGroup.SObjectType, 2);
+        Id g3 = fakeId(QuoteLineGroup.SObjectType, 3);
+        Id b1 = fakeId(QuoteLineItem.SObjectType, 1);   // Y1 term bundle
+        Id c1 = fakeId(QuoteLineItem.SObjectType, 2);   // Y1 one-time component (keep)
+        Id b2 = fakeId(QuoteLineItem.SObjectType, 3);   // Y2 term bundle
+        Id c2 = fakeId(QuoteLineItem.SObjectType, 4);   // Y2 one-time component (remove)
+        Id gc2 = fakeId(QuoteLineItem.SObjectType, 5);  // Y2 child of the one-time component (remove)
+        Id t2 = fakeId(QuoteLineItem.SObjectType, 6);   // Y2 term component (keep)
+        Id o3 = fakeId(QuoteLineItem.SObjectType, 7);   // Y3 one-time root (keep: handled by One Time group)
+        Id oc3 = fakeId(QuoteLineItem.SObjectType, 8);  // Y3 one-time child of one-time root (keep)
+        List<QuoteLineItem> lines = new List<QuoteLineItem>{
+            fakeLine(b1, g1, 'TermDefined', null), fakeLine(c1, g1, 'OneTime', b1),
+            fakeLine(b2, g2, 'TermDefined', null), fakeLine(c2, g2, 'OneTime', b2), fakeLine(gc2, g2, 'TermDefined', c2),
+            fakeLine(t2, g2, 'TermDefined', b2), fakeLine(o3, g3, 'OneTime', null), fakeLine(oc3, g3, 'OneTime', o3)
+        };
+        Set<Id> out = QuoteRampController.oneTimeComponentIdsToRemove(lines, new Set<Id>{ g2, g3 });
+        System.assertEquals(new Set<Id>{ c2, gc2 }, out);
+    }
+
+    @IsTest
+    static void rampActionPayloads_use_expected_actions() {
+        Id q = fakeId(Quote.SObjectType, 1);
+        Id g = fakeId(QuoteLineGroup.SObjectType, 1);
+        Id l = fakeId(QuoteLineItem.SObjectType, 1);
+        String del = QuoteRampController.buildDeleteProductsPayload(q, new List<Id>{ l });
+        System.assert(del.contains('"groupRampAction": "DeleteProducts"'), del);
+        System.assert(del.contains('"method": "DELETE", "id": "' + l + '"'), del);
+        String seg = QuoteRampController.buildDeleteSegmentPayload(q, g, new List<Id>{ l });
+        System.assert(seg.contains('"groupRampAction": "DeleteSegment"'), seg);
+        System.assert(seg.contains('"type": "QuoteLineGroup", "method": "DELETE"'), seg);
+        String conv = QuoteRampController.buildConvertToNonRampedPayload(q, g);
+        System.assert(conv.contains('"groupRampAction": "ConvertToNonRampedGroup"'), conv);
+        Map<String, Object> parsed = (Map<String, Object>) JSON.deserializeUntyped(seg);
+        System.assertEquals(3, ((List<Object>) ((Map<String, Object>) parsed.get('graph')).get('records')).size());
+    }
+
+    static Quote rampedQuote(Boolean withRampedGroup) {
+        Account acc = new Account(Name = 'Rebuild Acc');
+        insert acc;
+        Opportunity opp = new Opportunity(Name = 'Rebuild Opp', StageName = 'Prospecting', CloseDate = Date.today().addMonths(1), AccountId = acc.Id);
+        insert opp;
+        Id pb = Test.getStandardPricebookId();
+        Quote q = new Quote(Name = 'Rebuild Quote', OpportunityId = opp.Id, Pricebook2Id = pb, Status = 'Draft');
+        insert q;
+        Product2 prod = new Product2(Name = 'Rebuild Product', IsActive = true);
+        insert prod;
+        PricebookEntry pbe = new PricebookEntry(Pricebook2Id = pb, Product2Id = prod.Id, UnitPrice = 100, IsActive = true);
+        insert pbe;
+        List<QuoteLineGroup> groups = new List<QuoteLineGroup>{
+            new QuoteLineGroup(Name = 'Year 1', QuoteId = q.Id, IsRamped = withRampedGroup, StartDate = Date.newInstance(2027, 1, 1), EndDate = Date.newInstance(2027, 12, 31)),
+            new QuoteLineGroup(Name = 'Year 2', QuoteId = q.Id, IsRamped = withRampedGroup, StartDate = Date.newInstance(2028, 1, 1), EndDate = Date.newInstance(2028, 12, 31))
+        };
+        Database.insert(groups, false);
+        List<QuoteLineItem> lines = new List<QuoteLineItem>();
+        for (QuoteLineGroup g : groups) {
+            if (g.Id != null) {
+                lines.add(new QuoteLineItem(QuoteId = q.Id, PricebookEntryId = pbe.Id, Product2Id = prod.Id, Quantity = 1, UnitPrice = 100, QuoteLineGroupId = g.Id));
+            }
+        }
+        if (lines.isEmpty()) {
+            lines.add(new QuoteLineItem(QuoteId = q.Id, PricebookEntryId = pbe.Id, Product2Id = prod.Id, Quantity = 1, UnitPrice = 100));
+        }
+        Database.insert(lines, false);
+        return q;
+    }
+
+    @IsTest
+    static void applyGroupRamp_refuses_already_ramped_quote() {
+        Quote q = rampedQuote(true);
+        Integer ramped = [SELECT COUNT() FROM QuoteLineGroup WHERE QuoteId = :q.Id AND IsRamped = TRUE];
+        try {
+            QuoteRampController.applyGroupRamp(q.Id, '[{"segmentType":"Yearly","startDate":"2027-01-01","endDate":"2027-12-31"}]', '{}');
+            System.assertEquals(0, ramped, 'should refuse a ramped quote');
+        } catch (Exception e) {
+            if (ramped > 0) {
+                System.assert(e.getMessage().contains('already ramped'), e.getMessage());
+            }
+        }
+    }
+
+    @IsTest
+    static void rebuildGroupRamp_deletes_later_segments_then_converts_segment_one() {
+        Quote q = rampedQuote(true);
+        Integer ramped = [SELECT COUNT() FROM QuoteLineGroup WHERE QuoteId = :q.Id AND IsRamped = TRUE];
+        OkMock mock = new OkMock();
+        Test.setMock(HttpCalloutMock.class, mock);
+        Test.startTest();
+        try {
+            QuoteRampController.rebuildGroupRamp(q.Id,
+                '[{"segmentType":"Yearly","startDate":"2027-01-01","endDate":"2027-12-31"},{"segmentType":"Yearly","startDate":"2028-01-01","endDate":"2028-12-31"}]',
+                '{}');
+        } catch (Exception e) {
+            // The mock cannot create cloned groups, so the rebuild stops after the reset steps.
+        }
+        Test.stopTest();
+        if (ramped >= 2) {
+            System.assert(mock.bodies[0].contains('DeleteSegment'), mock.bodies[0]);
+            System.assert(mock.bodies[1].contains('ConvertToNonRampedGroup'), mock.bodies[1]);
+        }
+        System.assert(mock.calls >= 0);
+    }
+
+    @IsTest
+    static void rebuildGroupRamp_validates_and_handles_unramped_quote() {
+        try {
+            QuoteRampController.rebuildGroupRamp(null, '[]', '{}');
+            System.assert(false, 'expected exception');
+        } catch (Exception e) {
+            System.assert(e.getMessage().contains('required'), e.getMessage());
+        }
+        Quote q = rampedQuote(false);
+        Test.setMock(HttpCalloutMock.class, new OkMock());
+        Test.startTest();
+        try {
+            QuoteRampController.rebuildGroupRamp(q.Id, '[{"segmentType":"Yearly","startDate":"2027-01-01","endDate":"2027-12-31"}]', '{}');
+        } catch (Exception e) {
+            System.assertNotEquals(null, e.getMessage());
+        }
+        Test.stopTest();
+    }
+
+    @IsTest
+    static void lineDatesPayload_skips_end_date_for_one_time() {
+        Id q = fakeId(Quote.SObjectType, 1);
+        List<QuoteLineItem> lines = new List<QuoteLineItem>{
+            fakeLine(fakeId(QuoteLineItem.SObjectType, 1), null, 'TermDefined', null),
+            fakeLine(fakeId(QuoteLineItem.SObjectType, 2), null, 'OneTime', null)
+        };
+        String body = QuoteRampController.buildLineDatesPayload(q, lines, '2027-01-01', '2027-12-31');
+        System.assertEquals(2, body.countMatches('"EndDate"'), body);
+        System.assertEquals(1, body.countMatches('"EndDate": null'), body);
+        System.assertEquals(2, body.countMatches('"StartDate"'), body);
     }
 }

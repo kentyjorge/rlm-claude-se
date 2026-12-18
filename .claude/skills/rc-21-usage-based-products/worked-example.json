@@ -1,5 +1,5 @@
 {
-  "_note": "Exact values from the source demo (Visual Edge IT managed print). Use as defaults or as a model when filling the recipe placeholders. Record Ids are intentionally omitted.",
+  "_note": "Exact values from the source demo (managed print). Use as defaults or as a model when filling the recipe placeholders. Record Ids are intentionally omitted.",
   "unitOfMeasureClass": { "Name": "Quantity", "Code": "QTY01", "Type": "Usage", "Description": "Discrete counts (meters)." },
   "unitsOfMeasure": [
     { "Name": "Count", "UnitCode": "COUNT", "ConversionFactor": 1, "Sequence": 1, "isBase": true },

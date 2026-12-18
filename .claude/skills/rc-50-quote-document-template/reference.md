@@ -3,7 +3,7 @@
 Moved out of SKILL.md to keep it short. Read on failure or for background.
 
 ## Version history
-- **v3 (Dec 2026):** two-stage design; golden assets from demo-org; `check_template.py`, `brand_clone.py`; spec `proposal.template` replaces `proposal.clone`.
+- **v3 (Dec 2026):** two-stage design; golden assets from the source demo org; `check_template.py`, `brand_clone.py`; spec `proposal.template` replaces `proposal.clone`.
 - v2: cross-org clone and rebrand of any template (Appendix A).
 
 ---
@@ -23,7 +23,7 @@ sf org list metadata -m OmniDataTransform -o {{SOURCE_ORG}} --json | python3 -I 
 sf org list metadata -m OmniDataTransform -o "$ORG" --json | python3 -I -c "import json,sys;print([r['fullName'] for r in json.load(sys.stdin)['result'] if r['fullName'].startswith('{{TARGET_PREFIX}}')])"
 sf data query -o "$ORG" -q "SELECT COUNT() FROM DocumentTemplate WHERE Name='{{TARGET_TEMPLATE}}'"
 ```
-- Metadata full names carry a version suffix: `AX_Customer_Quote_1`, `AXCustomerQuoteExtract_1`. Ignore `...Copy<digits>_1` mappers and draft versions; retrieve the **active** version.
+- Metadata full names carry a version suffix: `SRC_Customer_Quote_1`, `SRCCustomerQuoteExtract_1`. Ignore `...Copy<digits>_1` mappers and draft versions; retrieve the **active** version.
 - `DocumentTemplate` has no `TargetObject` column; use `TargetTokenObject`. Describe the object if a column is rejected.
 
 #### Step 0b (no source org): reuse a shipped template
@@ -42,7 +42,7 @@ sf project retrieve start -o {{SOURCE_ORG}} -m "DocumentTemplate:{{SOURCE_TEMPLA
 You get `documentTemplates/<T>_1.dt` (the .docx binary), `<T>_1.dt-meta.xml` (token list, mapper names, usage type) and two `omniDataTransforms/*.rpt-meta.xml` files.
 
 #### Step 2: Check every field the extract reads exists in the target
-Parse the extract items (`inputObjectName`, `inputFieldName`, `filterValue`) and list the objects and fields. For the AX/KP template they are:
+Parse the extract items (`inputObjectName`, `inputFieldName`, `filterValue`) and list the objects and fields. For the source/target template they are:
 
 | Object | Fields |
 |---|---|
@@ -60,7 +60,7 @@ for o in Quote QuoteLineItem QuoteLineGroup QuoteLineRelationship QuoteClause Ac
 
 #### Step 3: Rename into a target project (new global keys)
 ```bash
-mkdir -p {{WORK}}/kp/force-app/main/default/{documentTemplates,omniDataTransforms}
+mkdir -p {{WORK}}/ac/force-app/main/default/{documentTemplates,omniDataTransforms}
 # copy + rename files: <SOURCE_TEMPLATE>_1.dt -> {{TARGET_TEMPLATE}}_1.dt (+ -meta.xml), <SOURCE_EXTRACT>_1.rpt-meta.xml -> {{TARGET_EXTRACT}}_1.rpt-meta.xml, same for transform
 ```
 ```python
@@ -77,7 +77,7 @@ for f in glob.glob(d + '/omniDataTransforms/*.xml') + glob.glob(d + '/documentTe
 Do not touch the token list, formulas or field paths.
 
 #### Step 4: Rebrand the Word file (python, no Word needed)
-1. **Inventory first.** List `word/media/*` and their use (`word/_rels/*.rels` → `r:embed`). Count colour hex values across `word/*.xml` (`w:color`, `w:fill`, `srgbClr`) to find the accent and light shading. Grep for the source brand name, which also appears in image `descr` alt text. In AX: `image2.png` = header logo (200×200, anchored), `image1/3.png` = orange icons, `#FB5F27` accent, `#FFE1D6` shading. The header divider is theme `accent1` (`#4F81BD`) in `word/theme/theme1.xml`.
+1. **Inventory first.** List `word/media/*` and their use (`word/_rels/*.rels` → `r:embed`). Count colour hex values across `word/*.xml` (`w:color`, `w:fill`, `srgbClr`) to find the accent and light shading. Grep for the source brand name, which also appears in image `descr` alt text. In the source template: `image2.png` = header logo (200×200, anchored), `image1/3.png` = orange icons, `#FB5F27` accent, `#FFE1D6` shading. The header divider is theme `accent1` (`#4F81BD`) in `word/theme/theme1.xml`.
 2. **Logo.** The header slot is square, but customer logos are usually wide. Make a **light** version: dark-background pixels become transparent, white wordmark becomes dark `#1A1A1A`, and the brand-colour pixels stay. Crop it to the bounding box, then in `word/header1.xml`:
    - set `<wp:extent>` and `<a:ext>` to height `365760` EMU (0.4 in), with width = height × logo aspect ratio
    - because the anchor's `posOffset` is the **left** edge, shift `positionH posOffset` left by `(newCx - oldCx)` and `positionV posOffset` down by `(oldCy - newCy)/2`, otherwise the logo is clipped at the page edge
@@ -87,22 +87,22 @@ Do not touch the token list, formulas or field paths.
 5. Re-zip with the original entry order (`zipfile`, `ZIP_DEFLATED`, write each `ZipInfo` back). Validate with `python-docx` (`docx.Document(path)`) and confirm 0 occurrences of the old colours and brand name.
 
 ```python
-# core of the rebrand (Keeper values)
+# core of the rebrand (example values)
 import zipfile, io, re
 from PIL import Image
-GOLD = (0xFE, 0xC6, 0x2E)
+BRAND = (0x1F, 0x6F, 0xEB)
 def light_logo(path, scale=4):
     L = Image.open(path).convert('RGBA'); L = L.resize((L.width*scale, L.height*scale), Image.LANCZOS); p = L.load()
     for y in range(L.height):
         for x in range(L.width):
             r, g, b, a = p[x, y]; mx = max(r, g, b)
-            p[x, y] = (*GOLD, mx) if mx - min(r, g, b) > 60 else (0x1A, 0x1A, 0x1A, mx)
+            p[x, y] = (*BRAND, mx) if mx - min(r, g, b) > 60 else (0x1A, 0x1A, 0x1A, mx)
     L = L.crop(L.getbbox()); o = io.BytesIO(); L.save(o, 'PNG'); return o.getvalue(), L.size
 ```
 
 #### Step 5: Deploy, then activate (data mappers first)
 ```bash
-cd {{WORK}}/kp
+cd {{WORK}}/ac
 sf project deploy start -o "$ORG" -d force-app/main/default/omniDataTransforms
 sf project deploy start -o "$ORG" -d force-app/main/default/documentTemplates
 ```
@@ -172,7 +172,7 @@ open(out, 'wb').write(base64.b64decode(''.join(parts[i] for i in sorted(parts)))
   - one row per quote line, with bundle children indented ("—") under the parent and included entitlements at $0
   - group sections when QuoteLineGroups exist
   - no literal `{{…}}` tokens
-- Keeper reference outputs: `example-output-partner-quote.pdf` (65%, $13,125, Cloud Distributors) and `example-output-bundle-ramp-quote.pdf` (Years 1–3, $135,459).
+- Reference results from the source run: a partner quote at 65% ($13,125) and a 3-year bundle ramp quote ($135,459) matched their quotes exactly.
 
 ### Troubleshooting
 

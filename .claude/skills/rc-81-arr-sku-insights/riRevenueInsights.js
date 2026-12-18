@@ -47,7 +47,7 @@ function signed(v) {
 
 export default class RiRevenueInsights extends NavigationMixin(LightningElement) {
     // ------------------------------------------------------------ brand (App Builder properties)
-    @api dashboardTitle = 'Revenue Insights';
+    @api dashboardTitle = 'ARR & SKU Insights';
     @api eyebrow = 'Revenue Cloud · Recurring revenue';
     @api subtitle = 'ARR and MRR from asset state periods · growth from asset actions · open pipeline';
     @api logoResourceName = '';      // static resource name, e.g. Acme_Logo (blank = no logo)

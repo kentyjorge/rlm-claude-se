@@ -14,7 +14,7 @@ for i, n in enumerate(["Get_Opportunity", "Get_OpportunityLineItems", "Loop_Opp_
                        "Get_Candidate_Assets", "Check_Candidates_Found", "Loop_Candidate_Ids", "Get_Bundle_Children",
                        "Loop_Bundle_Children", "Loop_Filter_Candidates", "Check_Is_Bundle_Child", "Check_Renewable_Assets_Found",
                        "Get_Asset_Details", "Get_Existing_Quotes", "Count_Existing_Quotes", "Screen_Confirm", "Loop_Selected_Assets",
-                       "Initiate_Renewal_Action", "Update_Quote_Fields", "Screen_Success"]): at(n, 0, i + 1)
+                       "Initiate_Renewal_Action", "Get_Renewal_Quote", "Update_Quote_Fields", "Screen_Success"]): at(n, 0, i + 1)
 at("Add_Product_Id", 1, 3); at("Add_Candidate_Id", 1, 7); at("Append_Bundle_Child_Id", 1, 9)
 at("Add_Renewable_Asset_Id", 1, 11); at("Add_Selected_Asset_Id", 1, 17)
 at("Screen_No_Assets", 2, 6); at("Handle_Renewal_Error", 2, 18); at("Handle_Link_Error", 2, 19); at("Screen_Error", 3, 19)
@@ -79,7 +79,7 @@ table = ("        <fields>\n            <name>AssetstoRenew</name>\n            
 
 E = []  # elements by type, emitted in metadata order
 actions = (f"    <actionCalls>\n        <name>Initiate_Renewal_Action</name>\n        <label>Initiate Renewal Action</label>\n{loc('Initiate_Renewal_Action')}"
-           "        <actionName>initiateRenewal</actionName>\n        <actionType>initiateRenewal</actionType>\n" + conn("connector", "Update_Quote_Fields") + conn("faultConnector", "Handle_Renewal_Error")
+           "        <actionName>initiateRenewal</actionName>\n        <actionType>initiateRenewal</actionType>\n" + conn("connector", "Get_Renewal_Quote") + conn("faultConnector", "Handle_Renewal_Error")
            + "        <flowTransactionModel>CurrentTransaction</flowTransactionModel>\n"
            "        <inputParameters>\n            <name>renewAssetIds</name>\n            <value>\n                <elementReference>col_SelectedAssetIds</elementReference>\n            </value>\n        </inputParameters>\n"
            "        <inputParameters>\n            <name>renewOutputType</name>\n            <value>\n                <stringValue>Quote</stringValue>\n            </value>\n        </inputParameters>\n"
@@ -103,7 +103,9 @@ decisions = "".join([
     decision("Check_Renewable_Assets_Found", "Check Renewable Assets Found", "Assets_Found", "Assets Found", ("col_RenewableAssetIds", "IsNull", "booleanValue", "false"), "Get_Asset_Details", "Screen_No_Assets", "No Assets"),
 ])
 formulas = ("    <formulas>\n        <name>f_LinkErrorMessage</name>\n        <dataType>String</dataType>\n"
-            "        <expression>&quot;The renewal quote was created but could not be linked to this opportunity. Open the quote and set its Opportunity manually. Details: &quot; &amp; {!$Flow.FaultMessage}</expression>\n    </formulas>\n")
+            "        <expression>&quot;The renewal quote was created but could not be linked to this opportunity. Open the quote and set its Opportunity manually. Details: &quot; &amp; {!$Flow.FaultMessage}</expression>\n    </formulas>\n"
+            "    <formulas>\n        <name>fx_Renewal_Quote_Name</name>\n        <description>v2.1: names renewal quotes so the Close Won quote picker can tell them apart.</description>\n        <dataType>String</dataType>\n"
+            "        <expression>LEFT({!Get_Opportunity.Name} &amp; &quot; - Renewal &quot; &amp; TEXT({!Get_Renewal_Quote.StartDate}), 255)</expression>\n    </formulas>\n")
 loops = "".join([
     loop("Loop_Opp_Products", "Loop Opp Products", "Get_OpportunityLineItems", "Add_Product_Id", "Check_Has_Products"),
     loop("Loop_Candidate_Ids", "Loop Candidate Ids", "Get_Candidate_Assets", "Add_Candidate_Id", "Get_Bundle_Children"),
@@ -129,11 +131,14 @@ lookups = "".join([
         desc="Only the bundle relationships for this account's candidate assets."),
     lookup("Get_Asset_Details", "Get Asset Details", "Asset", [flt("Id", "In", "elementReference", "col_RenewableAssetIds")], "Get_Existing_Quotes", sort="Name"),
     lookup("Get_Existing_Quotes", "Get Existing Quotes", "Quote", [flt("OpportunityId", "EqualTo", "elementReference", "recordId")], "Count_Existing_Quotes"),
+    lookup("Get_Renewal_Quote", "Get Renewal Quote", "Quote", [flt("Id", "EqualTo", "elementReference", "Initiate_Renewal_Action.renewRecordId")], "Update_Quote_Fields", first=True,
+        desc="v2.1: reads the new renewal quote's start date for its name."),
 ])
 updates = (f"    <recordUpdates>\n        <name>Update_Quote_Fields</name>\n        <label>Link Quote to Opportunity</label>\n{loc('Update_Quote_Fields')}"
            + conn("connector", "Screen_Success") + conn("faultConnector", "Handle_Link_Error")
            + "        <filterLogic>and</filterLogic>\n" + flt("Id", "EqualTo", "elementReference", "Initiate_Renewal_Action.renewRecordId")
            + "        <inputAssignments>\n            <field>OpportunityId</field>\n            <value>\n                <elementReference>recordId</elementReference>\n            </value>\n        </inputAssignments>\n"
+           "        <inputAssignments>\n            <field>Name</field>\n            <value>\n                <elementReference>fx_Renewal_Quote_Name</elementReference>\n            </value>\n        </inputAssignments>\n"
            "        <inputAssignments>\n            <field>QuoteAccountId</field>\n            <value>\n                <elementReference>Get_Opportunity.AccountId</elementReference>\n            </value>\n        </inputAssignments>\n"
            "        <object>Quote</object>\n    </recordUpdates>\n")
 link = '<p>Open the renewal quote <a href="/lightning/r/Quote/{!Initiate_Renewal_Action.renewRecordId}/view" rel="noopener noreferrer" target="_blank">here</a>.</p>'

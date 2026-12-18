@@ -6,7 +6,7 @@ description: "Use when deploying billing and finance analytics (custom pages, si
 # RC-82 Analytics · Billing & Finance Cockpit
 
 ## Overview
-Deploys the billing and finance analytics captured from the **emily-billing-demo** org (Revenue Cloud Billing). Two custom Lightning pages, six standard dashboards and the reports behind them give a demo audience a complete "what was billed, what is open, what is waiting to bill, what needs attention before close" story.
+Deploys the billing and finance analytics captured from a Revenue Cloud Billing demo org. Two custom Lightning pages, six standard dashboards and the reports behind them give a demo audience a complete "what was billed, what is open, what is waiting to bill, what needs attention before close" story.
 
 | Surface | What it answers | Reads |
 |---|---|---|
@@ -40,7 +40,7 @@ Screenshots: `finance-cockpit.png`, `cash-application.png`, `billing-collections
 | File | Purpose |
 |---|---|
 | `rc82-billing-source.json` | **The complete deployable project** in one file: 262 files (metadata, scripts, seed data, manifest, snippets), with a SHA-256 checksum |
-| `unpack.py` | Rename to `unpack.py`. Rebuilds the project folder and verifies the checksum |
+| `unpack.py` | Rebuilds the project folder and verifies the checksum. Shared with RC-80 (reads both bundle layouts) |
 | `deploy.sh` | Readable copy of `scripts/deploy.sh`: dependency-ordered deploy, `--validate` check-only mode, permission sets and job scheduling |
 | `seed_billing.py` | Readable copy of `scripts/seed_billing.py` (export / load / enrich / recalc) |
 | `package.xml` | Manifest |
@@ -83,8 +83,7 @@ sf data query --use-tooling-api --target-org "$ORG" -q "SELECT DeveloperName FRO
 
 ### Step 2: Unpack
 ```bash
-mv unpack.py unpack.py
-python3 unpack.py rc82-billing-source.json ./rc82-billing     # expect "Wrote 262 files" and "Checksum OK"
+python3 -I unpack.py rc82-billing-source.json ./rc82-billing     # expect "Wrote 262 files" and "Checksum OK"
 cd rc82-billing
 ```
 

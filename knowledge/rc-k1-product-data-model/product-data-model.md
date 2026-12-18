@@ -1,6 +1,6 @@
 # Revenue Cloud Product Data Model (PCM + Selling Models + Pricebook)
 
-Revenue Cloud (RLM) v68.0 (Winter '27 / Release 264).
+Reference for MeshMesh. Revenue Cloud (RLM) v68.0 (Winter '27 / Release 264).
 Covers the objects needed to define a sellable product. Custom `__c` fields are out of scope.
 
 ## Core idea
@@ -85,7 +85,7 @@ Product2.BasedOnId -> ProductClassification (self-ref hierarchy)
 ```
 
 ## Sources
-- `.cursor/skills/revenue-cloud-data-model/` (SKILL.md, `domains/pcm.md`, `domains/pricing.md`)
+- (SKILL.md, `domains/pcm.md`, `domains/pricing.md`)
 - `datasets/sfdmu/qb/en-US/qb-pcm/` (export.json and CSVs)
 - `python scripts/ai/query_erd.py describe <Object>`
 

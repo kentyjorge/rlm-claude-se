@@ -22,11 +22,11 @@
     "outputsReadByExplain": [
       { "name": "DiscountApprovalLevel", "dataType": "Number", "presentInSourceOrgV12": true },
       { "name": "PaymentTerms", "dataType": "String", "presentInSourceOrgV12": true },
-      { "name": "IsTransmit", "dataType": "Boolean", "presentInSourceOrgV12": false },
-      { "name": "TransmitApprovalLevel", "dataType": "Number", "presentInSourceOrgV12": false },
+      { "name": "IsRuleRouted", "dataType": "Boolean", "presentInSourceOrgV12": false },
+      { "name": "RuleApprovalLevel", "dataType": "Number", "presentInSourceOrgV12": false },
       { "name": "DealDeskRequired", "dataType": "Boolean", "presentInSourceOrgV12": false },
       { "name": "AnnualSubscription", "dataType": "Currency", "presentInSourceOrgV12": false },
-      { "name": "TransmitReasons", "dataType": "String", "presentInSourceOrgV12": false }
+      { "name": "RuleReasons", "dataType": "String", "presentInSourceOrgV12": false }
     ],
     "otherOutputsInSourceOrgV12": ["AutoRenewalClause (Boolean)", "LimitationClause (Boolean)", "OriginalActionType (String)"],
     "consequence": "With v12, ExplainQuoteApprovalsAction still runs but its 'why' only reflects the discount level; reasons and what-if approvers for payment terms and clauses come back empty. Use GetQuoteApprovalContextAction for explanations that follow whatever the approval process does."

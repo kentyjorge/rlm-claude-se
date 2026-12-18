@@ -13,8 +13,8 @@ private class ExplainQuoteApprovalsActionTest {
     }
 
     static final String TWO_STEPS = '{"approvalChainItems":[{"approvalChainName":"Discount","approvalItems":[' +
-        '{"stepApiName":"Transmit_Sales_Leader_Approver","approvalConditionName":"Sales Leader","assigneeType":"Group","status":"Not Submitted","stage":{"label":"Transmit Approvals"},"assigneeDetails":{"name":"Transmit Sales Leader","type":"Group"}},' +
-        '{"stepApiName":"Transmit_President_Approver","approvalConditionName":"President","assigneeType":"Group","status":"Not Submitted","stage":{"label":"Transmit Approvals"},"assigneeDetails":{"name":"Transmit President","type":"Group"}}]}]}';
+        '{"stepApiName":"Sales_Leader_Approver","approvalConditionName":"Sales Leader","assigneeType":"Group","status":"Not Submitted","stage":{"label":"Approvals"},"assigneeDetails":{"name":"Sales Leader","type":"Group"}},' +
+        '{"stepApiName":"President_Approver","approvalConditionName":"President","assigneeType":"Group","status":"Not Submitted","stage":{"label":"Approvals"},"assigneeDetails":{"name":"President","type":"Group"}}]}]}';
     static final String NO_STEPS = '{"approvalChainItems":[]}';
 
     @TestSetup
@@ -34,7 +34,7 @@ private class ExplainQuoteApprovalsActionTest {
         List<PricebookEntry> pbes = new List<PricebookEntry>();
         for (Product2 p : prods) pbes.add(new PricebookEntry(Pricebook2Id = stdPb, Product2Id = p.Id, UnitPrice = 1000, IsActive = true));
         insert pbes;
-        Quote tx = new Quote(Name = 'Transmit Explain Quote', OpportunityId = opp.Id, Pricebook2Id = stdPb, Status = 'Draft');
+        Quote tx = new Quote(Name = 'Routed Explain Quote', OpportunityId = opp.Id, Pricebook2Id = stdPb, Status = 'Draft');
         Quote gen = new Quote(Name = 'Generic Explain Quote', OpportunityId = opp.Id, Pricebook2Id = stdPb, Status = 'Draft');
         insert new List<Quote>{ tx, gen };
         List<QuoteLineItem> lines = new List<QuoteLineItem>{
@@ -67,25 +67,23 @@ private class ExplainQuoteApprovalsActionTest {
     static void approvers_come_from_preview_api() {
         QuoteApprovalService.calloutMock = new PreviewMock(TWO_STEPS);
         Test.startTest();
-        ExplainQuoteApprovalsAction.Result r = run(quoteId('Transmit Explain Quote'), null, null);
+        ExplainQuoteApprovalsAction.Result r = run(quoteId('Routed Explain Quote'), null, null);
         Test.stopTest();
         System.assertEquals(true, r.success, r.errorMessage);
-        System.assertEquals('Transmit Sales Leader, Transmit President', r.currentLevelLabel);
+        System.assertEquals('Sales Leader, President', r.currentLevelLabel);
         System.assert(r.summary.contains('Who approves'), r.summary);
-        System.assert(r.summary.contains('Transmit President'), r.summary);
-        System.assert(r.approversJson.contains('Transmit_President_Approver'));
+        System.assert(r.summary.contains('President'), r.summary);
+        System.assert(r.approversJson.contains('President_Approver'));
         Map<String, Object> drivers = (Map<String, Object>) JSON.deserializeUntyped(r.driversJson);
         System.assertEquals(2, ((List<Object>) drivers.get('discountedLines')).size());
         System.assertEquals(null, r.pathToTargetJson);
-        // explain is read-only: the subflow stamp is rolled back
-        Quote q = [SELECT Transmit_Approval_Reasons__c FROM Quote WHERE Id = :quoteId('Transmit Explain Quote')];
-        System.assertEquals(null, q.Transmit_Approval_Reasons__c);
+        // explain is read-only: the subflow stamp is rolled back (the source org also asserted its reasons field stayed null)
     }
 
     @IsTest
     static void what_if_is_evaluated_and_rolled_back() {
         QuoteApprovalService.calloutMock = new PreviewMock(TWO_STEPS);
-        Id qid = quoteId('Transmit Explain Quote');
+        Id qid = quoteId('Routed Explain Quote');
         List<QuoteLineItem> lines = [SELECT Id FROM QuoteLineItem WHERE QuoteId = :qid ORDER BY Product2.ProductCode];
         String proposed = '{"' + lines[0].Id + '": 0, "' + lines[1].Id + '": 0}';
         Test.startTest();
@@ -115,7 +113,7 @@ private class ExplainQuoteApprovalsActionTest {
         QuoteApprovalService.calloutMock = new PreviewMock(NO_STEPS);
         Id other = [SELECT Id FROM QuoteLineItem WHERE Quote.Name = 'Generic Explain Quote' LIMIT 1].Id;
         Test.startTest();
-        ExplainQuoteApprovalsAction.Result r = run(quoteId('Transmit Explain Quote'), '{"' + other + '": 5}', null);
+        ExplainQuoteApprovalsAction.Result r = run(quoteId('Routed Explain Quote'), '{"' + other + '": 5}', null);
         Test.stopTest();
         System.assertEquals(true, r.success, r.errorMessage);
         System.assert(r.whatIfJson.contains('not on this quote'), r.whatIfJson);
@@ -125,7 +123,7 @@ private class ExplainQuoteApprovalsActionTest {
     @IsTest
     static void errors_and_helpers() {
         System.assertEquals(false, run(null, null, null).success);
-        ExplainQuoteApprovalsAction.Result bad = run(quoteId('Transmit Explain Quote'), 'not json', null);
+        ExplainQuoteApprovalsAction.Result bad = run(quoteId('Routed Explain Quote'), 'not json', null);
         System.assertEquals(false, bad.success);
         System.assert(bad.errorMessage.contains('Proposed Discounts JSON'), bad.errorMessage);
 

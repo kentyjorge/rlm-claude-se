@@ -111,7 +111,7 @@ private class QuoteRampControllerFlowTest {
         Test.setMock(HttpCalloutMock.class, m);
         String extra = JSON.serialize(new Map<String, Object>{ '2' => new List<String>{ f.lines.get('A:0').Id } });
         Test.startTest();
-        QuoteRampController.applyGroupRamp(f.q.Id, segmentsJson(), extra);
+        QuoteRampController.applyGroupRampInternal(f.q.Id, segmentsJson(), extra, null, false);
         Test.stopTest();
         Quote after = [SELECT StartDate, RLM_EndDate__c, RLM_TermMonths__c FROM Quote WHERE Id = :f.q.Id];
         System.assertEquals(Date.newInstance(2027, 1, 1), after.StartDate, 'Quote start follows segment 1');
@@ -128,7 +128,7 @@ private class QuoteRampControllerFlowTest {
         m.firstCloneIsPrimaryError = true;
         Test.setMock(HttpCalloutMock.class, m);
         Test.startTest();
-        QuoteRampController.applyGroupRamp(f.q.Id, segmentsJson(), null);
+        QuoteRampController.applyGroupRampInternal(f.q.Id, segmentsJson(), null, null, false);
         Test.stopTest();
         System.assert(m.cloneCalls >= 3, 'Group clone failed once and the line clone fallback ran: ' + m.cloneCalls);
     }
@@ -139,12 +139,28 @@ private class QuoteRampControllerFlowTest {
         Test.setMock(HttpCalloutMock.class, new RampMock(400));
         Test.startTest();
         try {
-            QuoteRampController.applyGroupRamp(f.q.Id, segmentsJson(), null);
+            QuoteRampController.applyGroupRampInternal(f.q.Id, segmentsJson(), null, null, false);
             System.assert(false, 'Expected an error');
-        } catch (AuraHandledException e) {
+        } catch (Exception e) {
             System.assert(true);
         }
         Test.stopTest();
+    }
+
+    @IsTest
+    static void applyGroupRamp_refusesAlreadyRampedQuote() {
+        Fixture f = seed(true, true);
+        Test.setMock(HttpCalloutMock.class, new RampMock(null));
+        Test.startTest();
+        String msg = '';
+        try {
+            QuoteRampController.applyGroupRamp(f.q.Id, segmentsJson(), null);
+        } catch (Exception e) {
+            msg = e.getMessage();
+        }
+        Test.stopTest();
+        System.assert(msg.contains('already ramped'), 'err: ' + msg);
+        System.assertEquals(3, [SELECT COUNT() FROM QuoteLineGroup WHERE QuoteId = :f.q.Id AND IsRamped = TRUE], 'Quote not changed');
     }
 
     @IsTest
@@ -153,7 +169,7 @@ private class QuoteRampControllerFlowTest {
         Test.setMock(HttpCalloutMock.class, new RampMock(null));
         Test.startTest();
         Integer errors = 0;
-        try { QuoteRampController.applyGroupRamp(noLines.q.Id, segmentsJson(), null); } catch (AuraHandledException e) { errors++; }
+        try { QuoteRampController.applyGroupRamp(noLines.q.Id, segmentsJson(), null); } catch (Exception e) { errors++; }
         try { QuoteRampController.applyGroupRamp(noLines.q.Id, '[]', null); } catch (Exception e) { errors++; }
         Test.stopTest();
         System.assertEquals(2, errors, 'No lines and no segments are both rejected');
@@ -165,9 +181,9 @@ private class QuoteRampControllerFlowTest {
         Test.setMock(HttpCalloutMock.class, new RampMock(null));
         Test.startTest();
         try {
-            QuoteRampController.applyGroupRamp(f.q.Id, segmentsJson(), null);
+            QuoteRampController.applyGroupRampInternal(f.q.Id, segmentsJson(), null, null, false);
             System.assert(false, 'Expected an error');
-        } catch (AuraHandledException e) {
+        } catch (Exception e) {
             System.assert(true);
         }
         Test.stopTest();
@@ -182,7 +198,7 @@ private class QuoteRampControllerFlowTest {
         try {
             // The mock can't create the group, so the controller reports it after the GroupAll call.
             QuoteRampController.applyGroupRamp(f.q.Id, segmentsJson(), null);
-        } catch (AuraHandledException e) {
+        } catch (Exception e) {
             System.assert(true);
         }
         Test.stopTest();

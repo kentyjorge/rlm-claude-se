@@ -22,7 +22,7 @@
     "sourceOrgAlias": null
   },
   "prefixes": {
-    "_rules": "Must be unique in the org (checked in W0). product = ProductCode prefix (e.g. ACM \u2192 ACM-001). record = Code prefix for attributes/classifications/categories (e.g. AC \u2192 AC_SUPPORT_LEVEL). apex = rename prefix for TX_/tx artefacts (e.g. AC_ / ac). Level rules are named ABA_<product>_...",
+    "_rules": "Must be unique in the org (checked in W0). product = ProductCode prefix (e.g. ACM \u2192 ACM-001). record = Code prefix for attributes/classifications/categories (e.g. AC \u2192 AC_SUPPORT_LEVEL). apex = prefix for custom guided-selling Apex (e.g. AC_). Level rules are named ABA_<product>_...",
     "product": "ACM",
     "record": "AC",
     "apex": "AC_",
@@ -60,6 +60,12 @@
     "RC-83": false,
     "RC-02": false,
     "RC-64.1": false,
+    "RC-36": false,
+    "RC-42": false,
+    "RC-23": false,
+    "RC-67": false,
+    "RC-84": false,
+    "RC-24": false,
     "RC-70": false
   },
   "sellingModels": {
@@ -188,8 +194,8 @@
       "bundleCode": "",
       "whenNeedsAll": []
     },
-    "variant": "qb-flow | card-legacy",
-    "_variantNote": "qb-flow = QuantumBit Guided Quote flow (RC-30 default, standard demos); card-legacy = TX card build (needs/dealTypes/terms below)",
+    "variant": "qb-flow",
+    "_variantNote": "qb-flow = QuantumBit Guided Quote flow (RC-30). For another catalog, adapt the flow lookups and builder constants (RC-30 section 8).",
     "flowApiName": "QB_Guided_Quote",
     "actionLabel": "Guided Quote",
     "products": {
@@ -392,7 +398,12 @@
       "Include_Limitation_Clause__c",
       "RLM_TermMonths__c"
     ],
-    "exposeVia": []
+    "exposeVia": [],
+    "newChain": {
+      "approverGroup": "",
+      "trigger": "",
+      "_note": "RC-42 (draft) only"
+    }
   },
   "closeWon": {
     "closedWonStage": "Closed Won",
@@ -522,7 +533,10 @@
     "createOrdersActionAvailable": null,
     "pricingProcedureRouting": [],
     "leftoverRuntimeVersions": [],
-    "defaultProcedureActiveVersion": null
+    "defaultProcedureActiveVersion": null,
+    "rampMultiSchedule": null,
+    "activePricingProcedure": null,
+    "_v29": "rampMultiSchedule: Settings:RevenueManagement enableGroupRampMultiSchedulePref (RC-31 expects a RampScheduleGroup parent when true). activePricingProcedure: DeveloperName + active version from Revenue Settings (RC-22 Step 0)."
   },
   "orgDefaults": {
     "apply": [
@@ -549,7 +563,8 @@
   },
   "billing": {
     "invoiceApprover": null,
-    "_note": "RC-82 approver on both invoice approval processes; null = the deploying user"
+    "_note": "RC-82 approver on both invoice approval processes; null = the deploying user",
+    "runPlan": ""
   },
   "assetTimeline": {
     "accountFlexipage": "RLM_Account_Record_Page",
@@ -563,6 +578,19 @@
       "seedHistory": false,
       "_seedNote": "only in a disposable org or on the capture set"
     }
+  },
+  "usage": {
+    "ratingRun": {
+      "asset": "",
+      "months": 0
+    }
+  },
+  "aiTools": {
+    "serverName": "",
+    "playbooks": []
+  },
+  "history": {
+    "plan": ""
   },
   "clickPath": {
     "enabled": true,

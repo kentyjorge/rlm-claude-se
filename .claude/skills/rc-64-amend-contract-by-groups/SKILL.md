@@ -5,6 +5,8 @@ description: "Use when adding an Amend Contract button on Contract with scope ch
 
 # RLM Amend Contract: All Assets or Selected Asset Groups
 
+> **RC-00:** optional Lifecycle module, owned by **A4**, Wave 1, **after RC-63** (required). Selecting RC-64 in the menu adds RC-63 automatically. Works on the activated contracts RC-60 creates. Demo beat: after the close-won scene, amend only one asset group of the storyline contract.
+
 ## Overview
 This recipe adds an **Amend Contract** button to the Contract record page in a Revenue Cloud (RLM) org. The rep chooses one of two scopes:
 
@@ -13,7 +15,7 @@ This recipe adds an **Amend Contract** button to the Contract record page in a R
 
 The rep picks an amendment start date, which is checked against the assets' history and end dates. The button then runs the **standard `initiateAmendment` action** into a new amendment quote. Afterwards it sets the quote start date, rebuilds the original quote line groups on the new quote, and opens it.
 
-Use it when customers sell by groups and want to amend one part of a contract without loading every asset onto the quote. It depends on the asset-group data model from the companion recipe **"RLM Asset Groups: Keep Quote Line Groups Through Assets, Amendments and Renewals"**.
+Use it when customers sell by groups and want to amend one part of a contract without loading every asset onto the quote. It depends on the asset-group data model from the companion recipe **RC-63 Lifecycle · Asset Groups**.
 
 ## Prerequisites
 
@@ -77,7 +79,7 @@ python3 -c "import xml.dom.minidom,glob;[xml.dom.minidom.parse(f) for f in glob.
 If the org already has an `Amend_Contract` action, or a class or LWC with these names, rename consistently (class, test, `@salesforce/apex` imports, the LWC folder, and the quick action's `lightningWebComponent`) and tell the user.
 
 ### Step 2 (optional): Show linked records per group
-Only do this if the Asset Groups related-object add-on is installed (for example, properties linked to asset groups). In `ContractAmendController.cls`, find the comment `OPTIONAL related-record labels` and add the query below after the empty map. Replace the object names with the customer's own (Customer used `Asset_Group_Property__c` and `Property__r.Name`):
+Only do this if the Asset Groups related-object add-on is installed (for example, properties linked to asset groups). In `ContractAmendController.cls`, find the comment `OPTIONAL related-record labels` and add the query below after the empty map. Replace the object names with the customer's own (the source build used `Asset_Group_Property__c` and `Property__r.Name`):
 ```apex
             for ({{ASSET_JUNCTION}} link : [
                 SELECT Asset_Group__c, {{RELATED_LOOKUP_REL}}.Name

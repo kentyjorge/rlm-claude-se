@@ -1,5 +1,5 @@
 /**
- * Generic "explain approvals" context for an AI agent (Slackbot, Claude, Agentforce, any MCP client).
+ * Generic "explain approvals" context for an AI agent (Slackbot, Agentforce, any MCP client).
  *
  * Instead of hard-coding approval rules in Apex, this action returns three things in one call and
  * lets the agent explain them in plain language:

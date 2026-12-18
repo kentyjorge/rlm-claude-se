@@ -9,11 +9,9 @@ description: "Use when adding the QuantumBit Guided Quote button on Opportunity 
 
 A **Guided Quote** button on the Opportunity asks the rep five short questions and builds a **priced Revenue Cloud quote**. The quote is created with the standard Revenue Cloud quoting subflows, discounted if asked, and force-repriced, so the totals the rep sees are final.
 
-**Source of truth (v2.2):** the `QB_Guided_Quote` flow and its Apex as rebuilt in demo-org (Dec 2026) for **in-org pricing**. The original capture came from the reference demo org (`demo-org`). Three changes were made for portability and verified there: the builder reads the currency only in multi-currency orgs, and both tests choose their stage and currency from the org. Result: 15/15 tests pass; coverage 97% builder, 93% reprice, 91% service.
+**Source of truth (v2.2):** the `QB_Guided_Quote` flow and its Apex as rebuilt in the source demo org (Dec 2026) for **in-org pricing**. The original capture came from the reference demo org (`<test-org-alias>`). Three changes were made for portability and verified there: the builder reads the currency only in multi-currency orgs, and both tests choose their stage and currency from the org. Result: 15/15 tests pass; coverage 97% builder, 93% reprice, 91% service.
 
 > **Pricing mode switch.** By default every Place Sales Transaction call runs **in the same Apex transaction** through the platform `RevSalesTrxn` API (`QB_SalesTransactionService`). No callout, OAuth or named credential is needed, so **RC-30 no longer requires RC-10**. Set the custom label `QB_Pricing_Use_Callout` to `true` to send the identical body through `RevConnectCallout` / `SelfOrgNC` instead (the pre-v2.2 behaviour). Changing the label needs no redeploy; the callout mode needs RC-10.
-
-> The earlier card-style Transmit variant (`TX_*`, `txCardSelector`) is kept in this reference as a **legacy pattern for custom catalogs** (section 9). For QuantumBit and standard demos, use only the `QB_*` files.
 
 ---
 
@@ -102,7 +100,6 @@ Optional for agents, Slack or MCP: Apex invocable QB_GuidedQuoteBuilder ("Build 
 | `QB_GuidedQuoteBuilder.cls` / `QB_GuidedQuoteBuilderTest.cls` (+meta) | Optional invocable for agents, Slack, MCP and the RC-00 storyline (same rules as the flow) |
 | `RevConnectCallout.cls` / `RevConnectCalloutTest.cls` (+meta) | Callout helper through `SelfOrgNC`, used only in callout mode. Still required to compile the service. Identical to RC-31's copy: deploy once |
 | `bak-callout-*.txt` | The pre-v2.2 callout-only versions of the changed files, for reference |
-| `TX_*`, `txCardSelector.*`, `gen_flow.py` | Legacy Transmit card-style variant (section 9) |
 
 ---
 
@@ -177,7 +174,7 @@ The Confirm screen's `frmApprovalNote` now reads: 35% or more → Manager, Direc
    | QB-API (volume tier at 10 = 10,000, then 25% off) | 10 | 15,000 | 7,500 | 75,000 |
    | **Year-1 total** | | | | **114,375** |
 
-   **4 defaults** (demo-org, which adds Professional Services Daily Rate `QB-SRV-OG-PSH` × 250): 7 lines, USD ≈ 161,250 (114,375 + 46,875). On an AUD account it came to **AUD 230,614.88**. Check the defaults with `SELECT Count() FROM ProductRelatedComponent WHERE ParentProduct.ProductCode = 'QB-COMPLETE' AND IsDefaultComponent = true` and compare against the right row.
+   **4 defaults** (the source demo org, which adds Professional Services Daily Rate `QB-SRV-OG-PSH` × 250): 7 lines, USD ≈ 161,250 (114,375 + 46,875). On an AUD account it came to **AUD 230,614.88**. Check the defaults with `SELECT Count() FROM ProductRelatedComponent WHERE ParentProduct.ProductCode = 'QB-COMPLETE' AND IsDefaultComponent = true` and compare against the right row.
 4b. **Specific / Medium / 10% on a USD opportunity:** confirm screen shows USD 15,000; result `QB-API` × 5 (tier 10,000), 10% off, **USD 45,000.00**.
 
 5. **Government:** `QB-API-GOVT` replaces `QB-API`.
@@ -233,7 +230,7 @@ The QuantumBit flow is the template. Rename the prefix (`QB_` → `<PFX>_`) and 
 
 - [ ] **Single-currency org:** `strip_currency.py` on the flow.
 
-For a card-style UI or multi-select needs, use the legacy variant (section 9) instead.
+For a card-style UI or multi-select needs, add a custom flow screen component; keep the builder contract unchanged.
 
 ## 8b. `RevSalesTrxn` Apex API reference (confirmed by compile probes, org API 68, Dec 2026)
 
@@ -258,18 +255,17 @@ Not in the public docs. The service wraps it; use this table only when writing a
 ## 8c. Automated UI tests
 Lightning flow radio buttons need a click on the **label text**, not the input element.
 
-## 9. Legacy variant: card-style guided quote (Transmit)
-The files `TX_GuidedQuoteBuilder.cls` (+test), `txCardSelector.*`, `TX_Guided_Quote.flow-meta.xml`, `Opportunity.TX_Guided_Quote.quickAction-meta.xml` and `gen_flow.py` are the earlier Transmit Security build. It uses card-selector screens, multi-select needs mapped to products in Apex, and one Place Sales Transaction call that also writes the `QuoteLineRelationship` bundle links. Rules learned there that still apply to any variant:
+## 9. Build lessons for custom catalogs
 1. Copy the catalog's `QuantityScaleMethod` and `DoesBundlePriceIncludeChild` onto bundle links. Never hard-code `Proportional`.
 2. Don't set `MinQuantity` on bundle components; it locks quantities in the line editor.
 3. `configurationMethod: Skip` doesn't enforce CML rules.
 4. Write term dates to `RLM_EndDate__c` / `RLM_TermMonths__c`, never to the standard `Quote.EndDate`.
-5. Look up selling models by name. The legacy class hard-codes `TERM_PSM`; replace it.
+5. Look up selling models by name; never hard-code their Ids.
 
 ## v2.2 (Dec 2026)
 - **In-org pricing is the default:** new `QB_SalesTransactionService` and label `QB_Pricing_Use_Callout`. RC-30 no longer depends on RC-10.
 - **Currency:** the flow's price lookups and the builder filter by the opportunity currency, and the builder stamps it on the quote. Fixes mixed currencies and "price book entry currency code is different" in multi-currency orgs. Single-currency orgs: `strip_currency.py`; the classes adapt on their own.
 - **Approval hint** matches the QuantumBit thresholds (adds 35% → VP and the Finance note for payment terms).
-- **Tests:** stage and currency read from the org; null assert message fixed (`'msg: ' + res.errorMessage`). 15/15 pass in demo-org.
+- **Tests:** stage and currency read from the org; null assert message fixed (`'msg: ' + res.errorMessage`). 15/15 pass in the source demo org.
 - Expected totals for 3- and 4-default `QB-COMPLETE` bundles.
 

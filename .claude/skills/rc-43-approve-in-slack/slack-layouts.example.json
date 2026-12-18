@@ -1,5 +1,5 @@
 {
-  "_about": "Slack Record Layouts captured from the Keeper demo org on 2026-12-11 (read in Setup; not a Metadata API type). Replace {{PREFIX}} and the profiles for a new org.",
+  "_about": "Slack Record Layouts captured from a customer demo org on 2026-12-11 (read in Setup; not a Metadata API type). Replace {{PREFIX}} and the profiles for a new org.",
   "slackAppsSetup": {
     "termsAgreed": true,
     "salesCloudForSlack": false,
@@ -11,7 +11,7 @@
     {
       "object": "ApprovalWorkItem",
       "layoutName": "{{PREFIX}}_ApprovalWorkItem_Slack",
-      "keeperName": "APWISlackOne",
+      "sourceName": "APWISlackOne",
       "layoutType": "Record CRUD",
       "viewMode": "recordcrud",
       "fields": [
@@ -30,7 +30,7 @@
     {
       "object": "Quote",
       "layoutName": "{{PREFIX}}_Quote_Slack",
-      "keeperName": "QuoteSlackOne",
+      "sourceName": "QuoteSlackOne",
       "layoutType": "Record CRUD",
       "viewMode": "recordcrud",
       "fields": [

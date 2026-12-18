@@ -4,7 +4,7 @@
  */
 public with sharing class RevConnectCallout {
     public static final String DEFAULT_NAMED_CREDENTIAL = 'SelfOrgNC';
-    public static final String DEFAULT_API_VERSION = '65.0';
+    public static final String DEFAULT_API_VERSION = '68.0';
 
     /**
      * POST to a path under /connect/rev (leading slash optional), e.g. sales-transaction/actions/place

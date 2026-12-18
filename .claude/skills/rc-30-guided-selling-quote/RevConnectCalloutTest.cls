@@ -2,7 +2,7 @@
 private class RevConnectCalloutTest {
     private class MockOk implements HttpCalloutMock {
         public HTTPResponse respond(HTTPRequest req) {
-            System.assert(req.getEndpoint().contains('callout:SelfOrgNC/services/data/v65.0/connect/rev/sales-transaction/actions/place'));
+            System.assert(req.getEndpoint().contains('callout:SelfOrgNC/services/data/v68.0/connect/rev/sales-transaction/actions/place'));
             System.assertEquals('POST', req.getMethod());
             System.assertEquals(null, req.getHeader('Authorization'));
 

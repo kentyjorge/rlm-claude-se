@@ -5,11 +5,11 @@ import os
 
 # ===== SETTINGS =====
 P = 'RI'                                   # metadata prefix used by the report type and Motion field (RI_Assets_with_Asset_Actions, AssetAction.RI_Motion__c)
-SKU_CODE_PREFIX = ''                       # optional: only products whose ProductCode starts with this (e.g. 'KPR-'); '' = all products
+SKU_CODE_PREFIX = ''                       # optional: only products whose ProductCode starts with this (e.g. 'DEMO-'); '' = all products
 REPORT_FOLDER = 'Revenue_Insights_Reports' # report folder API name
-REPORT_FOLDER_LABEL = 'Revenue Insights Reports'
-DASH_FOLDER = 'Revenue_Insights_Dashboards'
-DASH_FOLDER_LABEL = 'Revenue Insights Dashboards'
+REPORT_FOLDER_LABEL = 'ARR and SKU Insights Reports'
+DASH_FOLDER = 'RI_SKU_Dashboards'
+DASH_FOLDER_LABEL = 'ARR and SKU Insights Dashboards'
 DASHBOARD = P + '_SKU_Visibility'
 DASHBOARD_TITLE = 'SKU Visibility'
 RUNNING_USER = 'admin@example.com'         # REQUIRED: username of an active admin in the target org

@@ -1,6 +1,6 @@
 # RC-K10 Knowledge · Sales Transaction API Patterns
 
-**Used by:** demo-a1 (RC-11 PST), demo-a3 (RC-30 guided quote, RC-31 ramp, RC-32/33/34/35 line editor), demo-a4 (storyline quotes, amend/renew).
+**Used by:** A1 (RC-11 PST), A3 (RC-30 guided quote, RC-31 ramp, RC-36 AI ramp tools, RC-32/33/34/35 line editor), A4 (storyline quotes, amend/renew).
 **Read when:** writing or debugging code that creates or changes quotes or orders, sees partial saves, or hits line limits.
 **Revenue Cloud line:** RLM v68.0. Paths are relative to `/services/data/v68.0`.
 
@@ -22,7 +22,7 @@
 | `catalogRatesPref` | Fetch, Skip | Skip | Fetch only for usage products (RC-21) |
 | `configurationPref` | configurator preference object | omitted | RC-30 sends `validateProductCatalog: true`, `validateAmendRenewCancel: true`; FORCE vs SKIP per RC-11 |
 | `taxPref` | Skip (65.0+) | tax runs | Skip in demo orgs without a tax engine (the QuantumBit org has `RLM_MockTax`) |
-| `groupRampAction` | AddProducts, DeleteProducts, EditGroup, EditRampSchedule, DeleteSegment, ConvertToNonRampedGroup (65.0+) | omitted | RC-31 ramp builder |
+| `groupRampAction` | AddProducts, DeleteProducts, EditGroup, EditRampSchedule, DeleteSegment, ConvertToNonRampedGroup (65.0+) | omitted | RC-31 ramp builder and RC-36 ramp tools; rules in §6d |
 
 **Limits:** 1,000 quote lines per quote; 1,000 order products per order; 3,000 line-item attributes per quote or order.
 
@@ -42,6 +42,8 @@
 - `recordIds` accepts **one** id; `salesTransactionId` is the owning quote or order.
 - Cloning a group clones its items.
 - `options.lineScope` (65.0+): `AllLines` or `RampedLinesOnly`. `RampedLinesOnly` clones the last ramp segment with a new segment id and continuous dates, which is useful for "extend ramp".
+
+- **Ramp clone (Release 264, upstream-verified):** `POST /connect/rev/sales-transaction/actions/clone` with `{salesTransactionId, recordIds:[<last ramped group id>], options:{lineScope: AllLines|RampedLinesOnly}}`. It takes at most one id per call; clone only the last segment. With *Multiple Ramp Schedules Per Transaction* ON, add the `RampScheduleGroup` parent yourself. Neither EditGroup nor clone creates it. Wait for `Quote.CalculationStatus` to settle between calls. Source: Revenue Cloud Base Foundations (Apache 2.0), reviewed 05fd64ac.
 
 ## 4. Amend, renew, cancel [doc]
 Don't use place. Use:
@@ -66,7 +68,7 @@ Upgrade, downgrade and swap live under `/revenue/transaction-management/` and `/
 | RC-33/34/35 | Place updates/deletes from the line editor | Re-read after save; the header can persist on line failure |
 | RC-00S | Place for quotes; then contract → `createOrdersFromQuote` → activate | Amend and renew via §4 |
 
-## 6b. Field lessons (demo-org, Dec 2026)
+## 6b. Field lessons (the source demo org, Dec 2026)
 - **Currency.** Accounts and opportunities can default to a non-corporate currency (AUD was seen). Set `CurrencyIsoCode` on the account, opportunity and quote, and use price entries in that currency. Otherwise place fails with "The price book entry currency code is different than the one assigned to the Quote".
 - **Orphan headers.** Place saves the quote header before the lines, so a failed place leaves an empty quote. Name test quotes with a prefix and delete the header on failure.
 - **Bundles.** Place **bundle parents only** with `addDefaultConfiguration: true`, then PATCH quantities and discounts. Sending explicit child lines together with `executeConfigurationRules: true` made the configurator add a second, undiscounted copy of a default component.
@@ -76,8 +78,27 @@ Upgrade, downgrade and swap live under `/revenue/transaction-management/` and `/
 - `RevSalesTrxn.PlaceSalesTransactionExecutor.execute(GraphRequest, PricingPreferenceEnum, ConfigurationExecutionEnum, ConfigurationOptionsInput, String[, CatalogRatesPreferenceEnum])` runs place **in the same Apex transaction** (synchronous; `trackerId` null). Graph: `GraphRequest(graphId, List<RecordWithReferenceRequest>)`, `RecordWithReferenceRequest(referenceId, RecordResource)`, `RecordResource(SObjectType, method[, Id])` with `fieldValues`. Enums: `PricingPreferenceEnum {Force, Skip, System}`, `ConfigurationExecutionEnum {Skip, System, Force}`, `CatalogRatesPreferenceEnum {Skip, Fetch}`.
 - **Dates as ISO strings**: an Apex `Date` serializes as `2027-01-01 00:00:00` and fails "Cannot deserialize instance of date from VALUE_STRING". `@{ref.id}` references work.
 - RC-30's `QB_SalesTransactionService.place(Map body)` takes the REST body unchanged (label `QB_Pricing_Use_Callout` switches to the callout). Tests use its stub seam.
-- **No in-org clone** (no `RevSalesTrxn` clone type, no clone standard action), and **no confirmed parameter for `groupRampAction`**. RC-31 therefore stays on the callout.
+- **No in-org clone** (no `RevSalesTrxn` clone type, no clone standard action), and **no confirmed parameter for `groupRampAction` on the in-org executor**. On the REST place it is confirmed (§6d). RC-31 therefore stays on the callout.
 - **Never mix:** after an in-org place (uncommitted DML), a callout in the same transaction fails with "You have uncommitted work pending". Route a class through the service only when all its calls can go in-org.
+
+## 6d. Ramp actions on place (`groupRampAction`, REST callout, API 66, confirmed Dec 18, 2026)
+All of these are `POST /connect/rev/sales-transaction/actions/place` with `groupRampAction` set. The graph always starts with a Quote PATCH anchor record.
+
+| Action | Graph records | Rule |
+|---|---|---|
+| `DeleteProducts` | Quote anchor + each QuoteLineItem with `method: DELETE` | **Include the line's copies in every later segment in one call.** Deleting only the Year 2 copy fails with "You can't delete ramped line items selectively. Include all related ramped line items from subsequent group ramp segments." The QuoteLineRelationship rows go automatically. |
+| `DeleteSegment` | Quote anchor + the QuoteLineGroup with `method: DELETE` **+ all of that group's QuoteLineItems with `method: DELETE`** | The group alone fails ("entity is deleted" / "data not in updatable state"). Delete the **last** segment first, one segment per call. |
+| `ConvertToNonRampedGroup` | Quote anchor + the QuoteLineGroup with `method: PATCH` | Works on segment 1 once every later segment is gone. IsRamped becomes false and SegmentType is cleared. |
+| `AddProducts` | Quote anchor + new QuoteLineItems with placeholder ids in the target segment groups | One-time lines: no `EndDate` or `PeriodBoundary`. One-time or evergreen bundle children: don't copy the catalog `QuantityScaleMethod` (see the next row). |
+
+- **Proportional scaling lock.** A one-time or evergreen child with `QuantityScaleMethod = Proportional` on its bundle link makes **every** later place on that quote fail: "Group ramping is not allowed for One-Time/Evergreen child with Proportional QSM : <product>". This includes plain PATCHes. Recover by deleting the line directly, then re-adding it without scaling.
+- **Rebuild sequence** (RC-31 `rebuildGroupRamp`):
+  1. `DeleteSegment` for each later segment, last first;
+  2. `ConvertToNonRampedGroup` on segment 1;
+  3. reset segment 1 line dates (one-time lines: start only, end cleared);
+  4. `EditGroup` and clone again;
+  5. delete empty groups with DML after the last callout.
+  - **No reprice between steps 3 and 4**: it prices Year 1 over the old term.
 
 ## 7. Symptoms → fix
 
@@ -93,3 +114,7 @@ Upgrade, downgrade and swap live under `/revenue/transaction-management/` and `/
 | Amend via place rejected | Wrong API | §4 |
 | Over 1,000 lines | Limit | Split by groups or quotes |
 | Usage lines without rates | `catalogRatesPref` Skip | Fetch |
+| "You can't delete ramped line items selectively…" | `DeleteProducts` without the later-segment copies | Send every segment's copy in one call (§6d) |
+| "entity is deleted" / "data not in updatable state" on `DeleteSegment` | Group sent without its lines, or an earlier segment deleted first | Send the group and all its lines; last segment first (§6d) |
+| "Group ramping is not allowed for One-Time/Evergreen child with Proportional QSM" | Proportional scaling on a one-time or evergreen child | Delete that line directly, re-add without scaling (§6d) |
+| "Enter an end time that's after the start time…" during a re-ramp | Stale segment dates, or a one-time line with an end date | Reset segment 1 dates; never give one-time lines an end date (§6d) |

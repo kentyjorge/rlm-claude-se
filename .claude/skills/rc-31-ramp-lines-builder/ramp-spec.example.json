@@ -1,7 +1,7 @@
 {
-  "_about": "Worked example for the RLM Ramp Lines recipe (Keeper Security demo, Dec 2026). Replace the quote and dates for a new org.",
-  "orgAlias": "{{ORG_ALIAS}}",
-  "quoteId": "{{QUOTE_ID}}",
+  "_about": "Worked example for the RLM Ramp Lines recipe (customer demo, Dec 2026). Replace the quote and dates for a new org.",
+  "orgAlias": "",
+  "quoteId": "<QUOTE_ID>",
   "segmentType": "Yearly",
   "segments": [
     {
@@ -39,7 +39,7 @@
     "tests": "QuoteRampControllerTest 15/15"
   },
   "applyGroupRampArgs": {
-    "quoteId": "{{QUOTE_ID}}",
+    "quoteId": "<QUOTE_ID>",
     "segmentsJson": "JSON array of the segments above",
     "additionalSegmentLinesJson": "Map as JSON, keys are 1-based segment numbers 2..N: {\"2\": [\"<QuoteLineItemId>\"], \"3\": [\"<id1>\",\"<id2>\"]}; {} when none"
   }

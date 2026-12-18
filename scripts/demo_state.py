@@ -29,10 +29,10 @@ GATE_PHASES = {
     'G0': ['A0-intake'],
     'G1': ['A1-org-defaults', 'A1-oauth', 'A1-pst'],
     'G2': ['A2-catalog', 'A2-usage', 'A2-pricing-sync'],
-    'G2b': ['A2-bundles'],
+    'G2b': ['A2-bundles', 'A2-bundles-rules'],
     'G2c': ['A2-partner-pricing'],
-    'G4': ['A5-clauses', 'A5-approvals', 'A5-slack-approve'],
-    'G3': ['A4-storyline', 'A4-revenue-dashboards', 'A4-arr-sku-insights', 'A4-billing-cockpit', 'A4-asset-portfolio'],
+    'G4': ['A5-clauses', 'A5-approvals', 'A5-slack-approve', 'A5-approval-orchestration'],
+    'G3': ['A4-storyline', 'A4-revenue-dashboards', 'A4-arr-sku-insights', 'A4-billing-cockpit', 'A4-asset-portfolio', 'A4-txn-history', 'A4-billing-run', 'A4-usage-rating'],
     'DONE': ['A0-e2e', 'A0-click-path', 'A0-call-guide'],
 }
 DONE_NEEDS_GATES = ['G0', 'G1', 'G2', 'G2b', 'G2c', 'G4', 'G3']

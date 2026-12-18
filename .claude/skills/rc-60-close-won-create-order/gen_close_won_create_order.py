@@ -1,6 +1,6 @@
 # RC-60 v4 generator: "Close Won & Create Order" (contract dated to the quote) + the order-alignment flow.
 # Reads Close_Won_Create_Order.flow-meta.xml (v4) and Order_Align_To_Quote_Contract.flow-meta.xml (v2),
-# both verified in demo-org (Dec 15, 2026), from the folder next to this script, and writes
+# both verified in the source demo org (Dec 15, 2026), from the folder next to this script, and writes
 # <PREFIX>_Close_Won_Create_Order and <PREFIX>_Order_Align_To_Quote_Contract for one org.
 # Usage: save as gen.py, edit the config block, run `python3 gen.py [template_dir]`.
 import html, os, re, sys

@@ -1,6 +1,6 @@
 # Pricing Procedures (Expression Sets), Recipes and Procedure Plans
 
-Revenue Cloud v68.0 (Winter '27 / Release 264).
+Reference for MeshMesh. Revenue Cloud v68.0 (Winter '27 / Release 264).
 
 ## What a pricing procedure is
 
@@ -130,8 +130,18 @@ and criteria (sequence, field path, operator) selects which procedure runs. Over
 - Invalid tag attribute name key: context definition is missing the attribute or tag.
 
 ## Sources
-.cursor/skills/pricing-wiring/SKILL.md, .cursor/skills/expression-sets/SKILL.md,
+
 force-app/main/default/expressionSetDefinition/RLM_DefaultPricingProcedure.expressionSetDefinition-meta.xml.
 
 ## Not verified here
 The step list above was read from the shipped metadata file, not from a live org. A live org may differ by version.
+
+## Change discipline (Release 264)
+- **Discover first.** Read which procedure Revenue Settings points at and which version is active. Don't assume the default name.
+- **Work on a clone or new version.** Configure it, Simulate it, and only then activate it or repoint Revenue Settings. Apply rank = version (RC-02 D-06).
+- **Ordering rules:**
+  - Pricing Setting comes first, once.
+  - After DDS only Aggregate Price and Rounding.
+  - Aggregate Price comes after DDS, or after Derived Price filtered to contributing lines.
+  - Derived Price and DDS never share a procedure. Save rejects some combinations; others need Simulate to catch.
+- Source: Revenue Cloud Base Foundations (Apache 2.0), reviewed 05fd64ac.
